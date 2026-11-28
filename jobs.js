@@ -988,7 +988,7 @@ function jbJobHtml(j){
 
   <p class="card-h" data-fold="media">Photos &amp; files</p>
   <div class="jb-in"><div class="set-btns"><input type="file" id="jf-proof" accept="image/*" capture="environment" hidden><label class="btn ghost">Add photos<input type="file" id="jf-ph" accept="image/*" multiple hidden></label><label class="btn ghost">Add files (PDF, plans)<input type="file" id="jf-fi" multiple hidden></label><button type="button" class="btn ghost" data-a="jf-all" id="jf-all" hidden>Save or send all</button></div>
-    <p class="note">Photos are filed by stage: tap one, or <b>All</b>. 📍 = proof photo (time, GPS, job). Tap a photo to describe, move, save or send it.</p></div>
+    <p class="note">Photos are filed by stage: tap one, or <b>All</b>. 🛡 = proof photo (time, GPS, job). Tap a photo to describe, move, save or send it.</p></div>
   <div class="chips jn-tagbar jf-chips" id="jf-chips" role="group" aria-label="Show photos from"></div>
   <div class="jf-grid" id="jf-photos"></div>
   <div class="jb-list" id="jf-files"></div>
@@ -1219,7 +1219,7 @@ B.addEventListener("click", e => {
     if (w === "stage" && id){ JB.stage = id; jbOpenSec("s-check"); jbDraw(); jbOpenStage(); return; }
     if (w === "punch"){ const h = document.querySelector('.card-h[data-fold="punch"]'); if (h){ if (h.classList.contains("jb-folded")) h.click(); (document.querySelector('.card-h[data-fold="punch"]') || h).scrollIntoView({block: "start"}); } return; } }
   if (t.dataset.show){ JB.show = t.dataset.show; jbDraw(); return; }
-  if (t.dataset.v){ jfView(t.dataset.v); return; }
+  if (t.dataset.v){ jfView(t.dataset.v, true); return; }   /* from the job's list: a PDF opens straight to full screen */
   if (t.dataset.stage && j){ JB.stage = t.dataset.stage; JB.edit = null; JB.ckEdit = false; JB.rowEdit = null; jbDraw(); jbOpenStage(); return; }
   if (t.dataset.sst && st && t.dataset.sst === "done" && st.st !== "done" && jbReinsp(j).some(x => x.s === JB.stage) && !jbAsk(`The last ${JB_SNAME[JB.stage].replace(/ \(.*\)$/, "")} inspection didn't pass, and no re-inspect is booked. Mark this stage done anyway?`)) return;
   if (t.dataset.sst && st && t.dataset.sst === "done" && st.st !== "done"){   /* done with boxes still open: offer to tick them, or leave them open */
@@ -1709,7 +1709,7 @@ async function jfDraw(job){
   document.querySelectorAll("#jb-body [data-xk]").forEach(b => { b.textContent = jbXChip(j, b.dataset.xk, n[b.dataset.xk] || 0); });
   const ph = $("jf-photos"), fi = $("jf-files"), all = $("jf-all");
   if (all){ all.hidden = !P.length; all.textContent = JF.allReady && JF.allReady.s === sel && JF.allReady.job === job ? `📤 Tap to send ${JF.allReady.files.length} photo${JF.allReady.files.length === 1 ? "" : "s"}` : `📤 Save or send all ${P.length}`; }
-  if (ph) ph.innerHTML = P.map(f => `<button type="button" class="jf-th" data-v="${f.id}" aria-label="${f.proof ? "Proof photo, " + esc(jfWhen(f.proof.at)) : "Photo"}${f.note ? ": " + esc(f.note) : ""}">${jfThumbOk(f.thumb) ? `<img src="${f.thumb}" alt="">` : "<b>Photo</b>"}${f.proof ? `<i class="jf-pb" aria-hidden="true">📍 Proof</i>` : ""}${f.note ? `<span>${esc(f.note)}</span>` : ""}</button>`).join("")
+  if (ph) ph.innerHTML = P.map(f => `<button type="button" class="jf-th" data-v="${f.id}" aria-label="${f.proof ? "Proof photo, " + esc(jfWhen(f.proof.at)) : "Photo"}${f.note ? ": " + esc(f.note) : ""}">${jfThumbOk(f.thumb) ? `<img src="${f.thumb}" alt="">` : "<b>Photo</b>"}${f.proof ? `<i class="jf-pb" aria-hidden="true">🛡 Proof</i>` : ""}${f.note ? `<span>${esc(f.note)}</span>` : ""}</button>`).join("")
     || `<p class="note">${sel === "all" ? "No photos on this job yet." : `No photos on ${esc(JB_SNAME[sel] || "this stage")} yet.`} Stub-outs before drywall, the test gauge, what the inspector flagged.</p>`;
   if (fi) fi.innerHTML = F.map(f => `<button type="button" class="jb-row" data-v="${f.id}"><b>${esc(f.name)}</b><span>${jfMB(f.blob.size)}${f.note ? " · " + esc(f.note) : ""}</span></button>`).join("")
     || "";
@@ -1986,17 +1986,18 @@ async function jfShareAll(job, stage){
   if (navigator.canShare && !navigator.canShare({files})){ JF.allReady = {job, s: stage, files}; jfShareAll(job, stage); return; }
   JF.allReady = {job, s: stage, files}; jfDraw(job); toast(`${files.length} photo${files.length === 1 ? "" : "s"} ready: tap the button again to save or send.`, 4000);
 }
-async function jfView(id){
+async function jfView(id, direct){
   const f = await jfTx("readonly", s => s.get(id)).catch(() => null); if (!f){ toast("That photo isn't on this phone."); return; } if (f.del){ toast("That photo is in Recently deleted."); return; }
   JF.cur = f; if (JF.url) URL.revokeObjectURL(JF.url); JF.url = URL.createObjectURL(f.blob);
-  $("jf-title").textContent = f.proof ? "📍 Proof photo · " + jbShort(+f.proof.at) : f.kind === "photo" ? "Photo · " + jbShort(f.t) : f.name;
+  $("jf-title").textContent = f.proof ? "🛡 Proof photo · " + jbShort(+f.proof.at) : f.kind === "photo" ? "Photo · " + jbShort(f.t) : f.name;
   $("jf-dlg-body").innerHTML = f.kind === "photo" ? `<img src="${JF.url}" alt="${f.proof ? "Proof photo" : "Job photo"}">` : `<p class="jf-fname"><b>${esc(f.name)}</b><br>${jfMB(f.blob.size)}</p>`;
   $("jf-proofbox").innerHTML = jfProofHtml(f); $("jf-mark").hidden = f.kind !== "photo"; $("jf-share").textContent = f.kind === "photo" ? "Save to Photos / send" : "Save / send file";
   $("jf-note").value = f.note || ""; JF.noteWas = f.note || ""; JF.noteAct = null;
   const oj = jbD.jobs.find(x => x.id === f.job), sb = $("jf-stg");
   if (sb) sb.innerHTML = !oj || f.kind !== "photo" ? "" : f.proof ? `<p class="note">Filed under <b>${esc(JB_SNAME[f.s] || "the job")}</b>. A proof photo stays on the stage it was stamped with.</p>`
     : `<div class="calc"><label for="jf-s">Filed under<select id="jf-s">${[...jbStages(oj), ...(f.s && !jbStages(oj).some(([k]) => k === f.s) && JB_SNAME[f.s] ? [[f.s, JB_SNAME[f.s] + " (removed)"]] : [])].map(([k, nm]) => `<option value="${k}"${k === f.s ? " selected" : ""}>${esc(nm.replace(/ \((rough-in|trim)\)/, ""))}</option>`).join("")}</select></label></div>`;
-  $("jf-dlg").showModal();
+  $("jf-dlg").showModal(); JF.direct = false;
+  if (direct && jvPDF(f)){ JF.direct = true; $("jf-open").click(); $("jv-info").hidden = false; }   /* plans: straight to the sheet. Close goes back to the job; the File button shows notes, save and delete */
 }
 /* a description change goes in the job's activity log as it saves: one entry per time the photo is open, holding the latest words */
 function jfNoteLog(c){ if (!c || (c.note || "") === (JF.noteWas || "")) return; const oj = jbD.jobs.find(x => x.id === c.job); if (!oj) return;
@@ -2283,10 +2284,12 @@ $("jf-open").addEventListener("click", () => { const c = JF.cur; if (!c || !c.bl
   else if (pdf) pvOpen(c);
   else B.innerHTML = `<p class="jv-msg">This kind of file can't be shown in the app.<br>Tap <b>Open in another app</b>.</p>`;
   $("jv-dlg").showModal(); });
-{ const d = $("jv-dlg"), shut = () => d.close(), B = $("jv-body");
+{ const d = $("jv-dlg"), shut = () => { d.close(); if (JF.direct){ JF.direct = false; const f = $("jf-dlg"); if (f.open) f.close(); } }, B = $("jv-body");
   const mode = () => B.classList.contains("jv-img") ? "img" : B.classList.contains("jv-pdfv") && PV.doc ? "pdf" : "";
   const now = () => mode() === "img" ? JZ.s : PV.z;
   $("jv-x").addEventListener("click", shut); $("jv-close").addEventListener("click", shut);
+  $("jv-info").addEventListener("click", () => { JF.direct = false; d.close(); });   /* opened straight from the list: this shows the file's card (note, save, delete) under it */
+  d.addEventListener("close", () => { $("jv-info").hidden = true; });
   /* Zooming: while fingers are down, only the picture already drawn is slid and scaled (the phone's graphics chip does that
      smoothly). When they lift, the new size is laid out once and the sharp version drawn. The spot under your fingers stays
      put, and anything smaller than the screen sits centered. */
