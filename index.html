@@ -266,6 +266,10 @@ input,select{font:inherit}
 .ans{flex:2 1 200px;min-width:0;font-family:var(--mono);font-weight:700;font-size:30px;line-height:1.12;color:var(--hi-ink);background:var(--hi);border:var(--bw) solid var(--hi-edge);border-radius:var(--r);padding:6px 12px}
 .ans small{display:block;font-family:var(--body);font-weight:600;font-size:15px;color:var(--hi-ink);margin-top:3px}
 .ans .warn{font-size:17px}
+.dr-out{flex:1 1 100%;font-weight:700;font-size:17px;line-height:1.35;padding:8px 12px;border:var(--bw) solid var(--edge);border-left-width:8px;border-radius:var(--r);background:var(--zebra);color:var(--ink)}
+.dr-out.ok{border-left-color:var(--ok)}
+.dr-out.warn{border-left-color:var(--danger);font-family:var(--body);color:var(--ink);font-weight:700;font-size:17px}
+#dr-q{font-size:19px}
 .inch{display:flex;gap:4px}
 @media (max-width:480px){.calc label:has(.inch){flex:1 1 100%}}
 @media (min-width:760px){.calc label:has(.inch){flex:1 1 190px}}
@@ -2550,23 +2554,39 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
     <div class="set-btns" style="padding:0 12px 12px"><button type="button" class="btn" id="pk-copy">Copy pick list</button><button type="button" class="btn ghost" id="pk-share">Share</button><button type="button" class="del" id="pk-clear">Clear fittings</button></div>
     <p class="note">The pick list = pipe to order (sticks), these fittings, and a strap count from the support spacing (horizontal: ABS/PVC 4 ft, CPVC 3 ft, copper 6 ft up to 1¼", PEX 32"; IPC Table 308.5). Text it to the supply house.</p>
   </section>
-  <section data-sec="plans" data-kw="plan abbreviation symbol blueprint drawing legend">
-    <div class="sec-head"><h2>Plan abbreviations</h2><small>Reading plumbing plans</small></div>
+  <section data-sec="plans" data-kw="plan abbreviation symbol blueprint drawing legend reading plans plan set sheet number sheet index p sheet a sheet civil site plan architectural structural mechanical electrical typ uno nic vif inv invert storm drain sanitary sewer">
+    <div class="sec-head"><h2>Plan abbreviations</h2><small>Reading plumbing plans · sheets and letters</small></div>
     <div class="x"><table class="t">
       <tbody>
         <tr><th>CO / FCO / WCO</th><td>Cleanout / floor cleanout / wall cleanout</td></tr>
-        <tr><th>VTR</th><td>Vent through roof</td></tr>
-        <tr><th>CW · HW · HWR</th><td>Cold water · hot water · hot water return (recirculation)</td></tr>
+        <tr><th>VTR · V · W</th><td>Vent through roof · vent · waste</td></tr>
+        <tr><th>CW · HW · HWR · TW</th><td>Cold water · hot water · hot water return (recirculation) · tempered water</td></tr>
         <tr><th>WC · LAV · KS</th><td>Water closet (toilet) · lavatory · kitchen sink</td></tr>
         <tr><th>T/S · SH · DW</th><td>Tub/shower · shower · dishwasher</td></tr>
-        <tr><th>WH · HB · FD</th><td>Water heater · hose bibb · floor drain</td></tr>
+        <tr><th>WH · HB · FD</th><td>Water heater · hose bibb · floor drain. <b>WH can also mean wall hydrant</b>: check the legend.</td></tr>
         <tr><th>WB / WMB</th><td>Washer box (washing machine box)</td></tr>
-        <tr><th>IE · FFE</th><td>Invert elevation · finished floor elevation</td></tr>
+        <tr><th>IE / INV · FFE</th><td>Invert elevation (the inside bottom of the pipe) · finished (or first) floor elevation</td></tr>
         <tr><th>AFF</th><td>Above finished floor</td></tr>
-        <tr><th>BFP · PRV · AAV</th><td>Backflow preventer · pressure reducing valve · air admittance valve</td></tr>
+        <tr><th>BFP · PRV · AAV · VB</th><td>Backflow preventer · pressure reducing valve · air admittance valve · vacuum breaker</td></tr>
         <tr><th>DFU · WSFU</th><td>Drainage / water supply fixture units</td></tr>
+        <tr><th>SS · SD</th><td>On a site (civil) plan: <b>SS</b> is usually sanitary sewer and <b>SD</b> storm drain. Elsewhere SS can mean soil stack or stainless steel, and SD sanitary drain.</td></tr>
+        <tr><th>MH · PL · ESMT</th><td>Manhole · property line · easement (site plan)</td></tr>
+        <tr><th>TYP · UNO</th><td>Typical (the same everywhere it applies) · unless noted otherwise</td></tr>
+        <tr><th>NIC · VIF</th><td>Not in contract (not your work) · verify in field (measure it on site before you trust it)</td></tr>
       </tbody></table></div>
-    <p class="note">Every plan set has its own legend sheet. When an abbreviation isn't here, check the legend or ask; don't guess.</p>
+    <details class="more fold"><summary>Find your way around a plan set</summary>
+    <div class="x"><table class="t">
+      <tbody>
+        <tr><th>Sheet letters</th><td><b>G</b> general · <b>C</b> civil (site) · <b>A</b> architectural · <b>S</b> structural · <b>P</b> plumbing · <b>M</b> mechanical · <b>E</b> electrical.</td></tr>
+        <tr><th>Sheet numbers</th><td>The first digit after the letter says what kind of sheet it is: <b>0</b> general (legend, abbreviations, notes) · <b>1</b> plans · <b>2</b> elevations · <b>3</b> sections · <b>4</b> enlarged views · <b>5</b> details · <b>6</b> schedules and diagrams · <b>9</b> 3D and isometrics. So <b>P-101</b> is the first plumbing plan, and <b>P-601</b> is where a fixture schedule or riser diagram would be.</td></tr>
+        <tr><th>Start at the front</th><td>The cover or G sheet has the sheet index; the first sheet of each section (the 0 sheet) has that trade's legend and abbreviations. That legend beats any list, this one included.</td></tr>
+        <tr><th>Site plan (C)</th><td>Sewer lateral and water service routes, inverts (IE), manholes, property lines and easements. Your fall budget for the building sewer starts here.</td></tr>
+        <tr><th>Floor plans (A)</th><td>Fixtures, room names and wall layout. If the set has no P sheets, this is where the fixtures are.</td></tr>
+        <tr><th>Structural (S)</th><td>Beams, joists, shear walls and hold-downs: the members you can't just drill or notch. Check here before you cut.</td></tr>
+        <tr><th>M and E</th><td>Furnace and water heater spots, flues, condensate, and where the power is for the disposer, dishwasher and water heater.</td></tr>
+      </tbody></table></div>
+    </details>
+    <p class="note">Offices use their own letters, so every plan set has its own legend. When an abbreviation isn't here or could mean two things, check the legend or ask; don't guess. Sheet letters and numbers follow the US National CAD Standard, which many offices use (not all). Sources: Archtoolbox sheet-number and abbreviation guides · checked Nov 2026.</p>
   </section>
   <section data-sec="units" data-kw="unit converter convert">
     <div class="sec-head"><h2>Unit converter</h2><small>Type a number</small></div>
@@ -4835,13 +4855,14 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
       </tbody></table></div>
     <p class="note">Values match the rest of this book. Section numbers are 2021 IPC; if one doesn't match your book, search the topic. On a house the inspector enforces the IRC column. <span class="badge ut">UT</span> = Utah amendment.</p>
   </section>
-  <section data-sec="code" data-kw="2021 ipc 2024 ipc edition difference older permit which code changes vacuum test">
+  <section data-sec="code" data-kw="2021 ipc 2024 ipc 2021 vs 2024 edition difference what changed new edition older permit which code changes vacuum test tracer wire showerhead 2 gpm expansive soil plastic pan qr code restroom">
     <div class="sec-head"><h2>2021 IPC vs 2024 IPC</h2><small>Both still on the job</small></div>
     <p class="note">Our summary, not the code text. The IPC and IRC belong to the International Code Council: read the real thing in <b>Inspect → Which code → Code links</b>.</p>
     <div class="x"><table class="t">
       <tbody>
         <tr><th>The tables here</th><td>DFU, trap-to-vent, slopes, pipe supports and the water/air test values in this book are the <b>same in 2021 and 2024</b>; 2024 adds the vacuum test. Houses still go by the 2021 IRC either way.</td></tr>
         <tr><th>Section numbers</th><td>Mostly the same between editions. If a cite doesn't match your book, search the topic, not the number.</td></tr>
+        <tr><th>Spot the changes</th><td>The 2024 books dropped the margin lines and arrows. A <b>QR code</b> at the start of a section means it has a technical change: scan it to see the old and new text.</td></tr>
       </tbody></table></div>
     <div class="x"><table class="t">
       <thead><tr><th>New or changed in 2024</th><th>What it means</th></tr></thead>
@@ -4852,8 +4873,12 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><td class="n">705</td><td>Above-ground mechanical joints on ABS/PVC: shielded type, marked for the use.</td></tr>
         <tr><td class="n">605</td><td>Stainless steel tubing added to supply pipe tables; one-step solvent cement allowed where the maker's instructions allow it.</td></tr>
         <tr><td class="n">606.1</td><td>Multi-tenant buildings (3 stories or less) on one supply: a shutoff for each tenant.</td></tr>
+        <tr><td class="n">306.2.4</td><td>Plastic sewer pipe gets an insulated copper <b>tracer wire</b>, 14 AWG or bigger, listed for direct burial, the full length. If the end isn't reachable, bring it up at the cleanout between the building drain and the building sewer.</td></tr>
+        <tr><td class="n">604.4</td><td>Showerheads <b>2.0 gpm at 80 psi</b> (it was 2.5). Utah's amendment already set 2 gpm.</td></tr>
+        <tr><td class="n">305.8</td><td>Where expansive soil stays under a building, protect the piping from it, for example hung from the framing over a crawl space so the soil can't push it.</td></tr>
+        <tr><td class="n">403</td><td>Commercial restrooms: single-user and all-gender room rules, signs for men, women or all persons (403.4), and an inside lock on a multi-user room only for authorized staff, still openable from inside (403.3.6).</td></tr>
       </tbody></table></div>
-    <p class="note">From ICC's 2024 IPC significant-changes presentation. Confirm the exact wording in the edition your job is under.</p>
+    <p class="note">From ICC's 2024 IPC significant-changes presentation, ICC's Building Safety Journal and PHCP Pros (ICC's Rich Anderson) · checked Nov 2026. Not every change: ICC's <i>Significant Changes to the IPC, 2024</i> covers the rest. Confirm the exact wording in the edition your job is under.</p>
   </section>
   <section data-sec="code" data-kw="code links read online free icc irc ipc ifgc utah code amendments title 15a adopted editions">
     <div class="sec-head"><h2>Code links</h2><small>Free read-only</small></div>
@@ -5608,15 +5633,16 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
     <div class="sec-head"><h2>What's new</h2><small>Newest first · fixes are listed too</small></div>
     <div class="x"><table class="t">
       <tbody>
+        <tr><th>Nov 28, 2026 · New in Learn</th><td><b>Field math drills</b> (Learn → Study): fresh offset, fall, tape-math and cut-length problems, checked to 1/16", with the steps when you miss. <b>2021 IPC vs 2024 IPC</b> (Inspect → Which code): four more changes from ICC's own summaries (tracer wire on plastic sewer, 2 gpm showerheads, expansive soil, commercial restrooms) and how to spot changed sections in the 2024 book. <b>Reading plans</b> (Calc → Plans → Plan abbreviations): more letters (TYP, UNO, NIC, VIF, SS/SD on site plans), letters that mean two things, and how sheet numbers like P-101 work. <b>Where Utah water goes</b> (Learn → How it works → From the main to the sewer): Saratoga Springs' water sources and where its sewage is treated. New drawings on <b>Air gap vs air break</b>, <b>Why fittings face one way</b> and <b>How a backwater valve works</b>.</td></tr>
         <tr><th>Nov 28, 2026 · Mark up: fix any mark, more tools</th><td><b>Mark up</b> on a job photo: <b>✥ Move</b> picks up any mark you already drew. Drag it, tap a color or thickness to change it, or <b>Delete mark</b>. <b>Undo ↶</b> and the new <b>Redo ↷</b> step through every change. New marks: <b>Line</b>, <b>Box</b> and <b>Dim</b> (a dimension line with arrows on both ends and an optional label like 8"). Pick <b>Thin, Medium or Thick</b>, and four more colors: orange, green, black and white (black marks get a white edge so they show on dark spots). <b>Photos</b> now zoom in up to 16× (it stopped near 8×), so you can get right up on a gauge or a label. Photos are saved the same size as before.</td></tr>
         <tr><th>Nov 28, 2026 · Wrong info fixed, saved jobs safer</th><td><b>Fixes (from a full review):</b> Utah replaces the IRC energy chapter, so the hot-water insulation and recirculation rows are now marked as model IECC, not Utah house code (Utah Code 15A-3-203). Through-roof vents on a house: Utah's 12" IPC amendment reaches the IRC too (15A-3-201(2)); confirm with your inspector. Utah adds an air test for plastic DWV (15A-3-204). Fixed AAV, irrigation backflow, MTECH journeyman test, county code editions, a trench flashcard and the NOx date. <b>Field math:</b> the laser rod start box reads feet, Average accepts minus numbers and ranges like 62-58, and <b>5 1/2'</b> reads as 5½ ft. <b>Plans:</b> a plan that wouldn't reopen on iPhone now re-reads itself and opens. Measuring no longer pops the calibration panel open. <b>Saved jobs:</b> two windows open at once can't wipe each other (an idle one refreshes itself; if both are mid-edit you get a warning), typing saves the moment the app closes, merging a backup keeps pins, scales and checklist ticks, jobs that can't be read are set aside instead of overwritten, and a restore that doesn't fit tells you and changes nothing.</td></tr>
         <tr><th>Nov 26, 2026 · Plans: pipe runs and pins</th><td><b>New in the plan viewer:</b> Measure → <b>Pipe run</b>: tap the start, each turn and the end of a pipe, and the length adds up as you go, with a rounded-up footage for your take-off (Undo point and Clear). <b>📍 Pins</b>: tap a spot on a sheet and type a note ("stub-out 8 in left of center"); pins stay on the plan, save on the phone with the PDF, work with no signal and go in backups. Tap a pin to change or delete it (with Undo). <b>Fix:</b> the sheet no longer jumps down while you tap.</td></tr>
         <tr><th>Nov 26, 2026 · Photos stop going blank</th><td><b>Fix:</b> after the app sat in the background, iPhone could drop the app's link to its photo storage, and every photo on a job went blank (adding one said "out of space"). The app now reconnects on its own and tries again. <b>Fix:</b> adding photos, proof cards and splashes used to leave drawing memory behind (about 24 MB per 12 photos), and past iPhone's limit new pictures and markup drew blank until the app was closed. That memory is now given back right away.</td></tr>
-        <tr><th>Nov 26, 2026 · Wrong answers fixed + 2 new cards</th><td><b>Fixes (from a full review):</b> feet boxes now read fractions as feet: <b>45 1/2</b> in the gas sizer is 45½ ft (it was read as inches and sized the line one size small), and the same in Slope &amp; fall, Pressure vs. height, Water in the pipe, Expansion and Ejector. The unit converter reads 1/2, 3 1/2 and 5'6 right. Saved take-offs go into Offset exact (1 23/32, not rounded). Slopes say when they're rounded ("about ¼, a bit under"). The DFU counter on the IRC counts a bar sink 1 and a floor drain 0. Saratoga Springs water is 8.3 gpg (city figure), not 5.6. <b>New:</b> Build → Water supply → <b>House fire sprinklers</b> (not required in Utah houses; the rules when one's there) and Learn → Glossary → <b>Jobsite Spanish</b> (draft). Recirculation now lists every hot pipe that needs R-3.</td></tr>
       </tbody></table></div>
-    <details class="more" id="news-older"><summary>Older changes (40)</summary>
+    <details class="more" id="news-older"><summary>Older changes (41)</summary>
     <div class="x"><table class="t">
       <tbody>
+        <tr><th>Nov 26, 2026 · Wrong answers fixed + 2 new cards</th><td><b>Fixes (from a full review):</b> feet boxes now read fractions as feet: <b>45 1/2</b> in the gas sizer is 45½ ft (it was read as inches and sized the line one size small), and the same in Slope &amp; fall, Pressure vs. height, Water in the pipe, Expansion and Ejector. The unit converter reads 1/2, 3 1/2 and 5'6 right. Saved take-offs go into Offset exact (1 23/32, not rounded). Slopes say when they're rounded ("about ¼, a bit under"). The DFU counter on the IRC counts a bar sink 1 and a floor drain 0. Saratoga Springs water is 8.3 gpg (city figure), not 5.6. <b>New:</b> Build → Water supply → <b>House fire sprinklers</b> (not required in Utah houses; the rules when one's there) and Learn → Glossary → <b>Jobsite Spanish</b> (draft). Recirculation now lists every hot pipe that needs R-3.</td></tr>
         <tr><th>Nov 26, 2026 · Steadier screen</th><td><b>Mark up:</b> a finger just off the photo, or a quick double tap on a tool, no longer zooms the whole screen, and the screen isn't nudged as Mark up opens. <b>Bottom bar:</b> when iPhone draws the home-screen app short after the keyboard, the bar now changes size once instead of flipping back and forth, and the app re-measures the screen fewer times (less flicker). <b>New:</b> Settings → About → <b>Screen log</b>. After a flicker or a bar glitch, tap it and screenshot it so the fix can be aimed right.</td></tr>
         <tr><th>Nov 26, 2026 · Phone numbers checked</th><td>Checked the Emergency numbers and the faucet and water heater tech lines against each agency's or maker's own site. Every number was right. <b>Fixed:</b> Hansgrohe is open Mon–Thu 7a–4p and closed Fridays (we had M–F 7a–3p). <b>Taken out</b> because no official source confirms them: the wage-claim office hours, Bradford White's "24/7", and InSinkErator's weekend hours. Rinnai's pro line is confirmed, but Rinnai posts no hours for it.</td></tr>
         <tr><th>Nov 26, 2026 · IPC first</th><td><b>The book now starts on the 2021 IPC</b>, the code you study and work from. Already set to the IRC? Tap <b>2021 IPC</b> once in Settings → Code I work under. <b>Fix:</b> Inspect → Which code → IRC and IPC in Utah said Utah's IPC changes don't touch the IRC. Utah law says the opposite: they also apply to the matching IRC section on a house (Utah Code 15A-3-201(2), checked Nov 2026). <b>Still true:</b> state law puts houses under the 2021 IRC, so where the two books differ (like the 2" shower trap), the book still flags it.</td></tr>
@@ -5741,6 +5767,9 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
   </section>
   <section data-sec="how" data-topic="Drains &amp; vents" data-kw="san tee combo wye direction">
     <div class="sec-head"><h2>Why fittings face one way</h2><small>San tee vs combo</small></div>
+    <figure class="cut"><svg viewBox="0 0 400 230" role="img" aria-label="Left: a sanitary tee on a vertical stack. Flow from a level branch curves down into the stack. Right: a pipe coming down turns level through a long, gradual sweep, the way a combo or long-sweep fitting does."><defs><marker id="ar-ft" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--d-cut)"/></marker></defs>
+<path d="M110 14V214" fill="none" stroke="var(--d-pipe)" stroke-width="20" stroke-linejoin="round"/><path d="M14 92H74Q110 92 110 128" fill="none" stroke="var(--d-pipe)" stroke-width="20" stroke-linejoin="round"/><path d="M290 14V112Q290 172 350 172H392" fill="none" stroke="var(--d-pipe)" stroke-width="20" stroke-linejoin="round"/><path d="M110 14V214" fill="none" stroke="var(--d-bg)" stroke-width="12" stroke-linejoin="round"/><path d="M14 92H74Q110 92 110 128" fill="none" stroke="var(--d-bg)" stroke-width="12" stroke-linejoin="round"/><path d="M290 14V112Q290 172 350 172H392" fill="none" stroke="var(--d-bg)" stroke-width="12" stroke-linejoin="round"/><path d="M26 92H66" stroke="var(--d-cut)" stroke-width="3" marker-end="url(#ar-ft)"/><path d="M110 150V196" stroke="var(--d-cut)" stroke-width="3" marker-end="url(#ar-ft)"/><path d="M290 30V96" stroke="var(--d-cut)" stroke-width="3" marker-end="url(#ar-ft)"/><path d="M340 172H384" stroke="var(--d-cut)" stroke-width="3" marker-end="url(#ar-ft)"/>
+<text x="140" y="40" font-size="13" fill="var(--d-text)" font-weight="700">San tee</text><text x="140" y="58" font-size="13" fill="var(--d-text)">level → down:</text><text x="140" y="74" font-size="13" fill="var(--d-text)">gravity helps</text><text x="190" y="128" font-size="13" fill="var(--d-text)" font-weight="700">Combo or</text><text x="190" y="144" font-size="13" fill="var(--d-text)" font-weight="700">long sweep</text><text x="190" y="160" font-size="13" fill="var(--d-text)">down → level:</text><text x="190" y="176" font-size="13" fill="var(--d-text)">turn it gently</text></svg><figcaption>Short turns only where the flow is falling. Where falling water has to turn level, give it a long turn.</figcaption></figure>
     <div class="x"><table class="t">
       <tbody>
         <tr><th>San tee</th><td>Its short curved turn works when flow drops <b>from horizontal into a vertical</b> pipe: gravity pulls it straight down.</td></tr>
@@ -5765,6 +5794,11 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
   </section>
   <section data-sec="how" data-topic="Drains &amp; vents" data-kw="indirect waste air gap air break receptor hub drain standpipe flood rim relief valve condensate clear water food equipment dishwasher high loop chapter 8 802">
     <div class="sec-head"><h2>Air gap vs air break</h2><small>Indirect waste · 2021 IPC ch. 8</small></div>
+    <figure class="cut"><svg viewBox="0 0 400 230" role="img" aria-label="Two drawings side by side. Air gap: the waste pipe ends in open air above the receptor's flood rim, at least twice the pipe's opening above it. Air break: the pipe ends inside the receptor, below the flood rim but above its trap seal."><defs><marker id="ar-ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--d-text)"/></marker></defs>
+<path d="M90 20V92" fill="none" stroke="var(--d-pipe)" stroke-width="16" stroke-linejoin="round"/><path d="M90 20V92" fill="none" stroke="var(--d-bg)" stroke-width="9" stroke-linejoin="round"/><path d="M275 20V150" fill="none" stroke="var(--d-pipe)" stroke-width="16" stroke-linejoin="round"/><path d="M275 20V150" fill="none" stroke="var(--d-bg)" stroke-width="9" stroke-linejoin="round"/><path d="M40 125V205H140V125M250 125V205H350V125" fill="none" stroke="var(--d-pipe)" stroke-width="6"/><rect x="43" y="178" width="94" height="24" fill="var(--d-cut)" opacity=".35"/><rect x="253" y="178" width="94" height="24" fill="var(--d-cut)" opacity=".35"/>
+<path d="M20 125H160M230 125H370" stroke="var(--d-dim)" stroke-width="1.5" stroke-dasharray="5 4"/><path d="M108 96V122" stroke="var(--d-rise)" stroke-width="2.5" marker-start="url(#ar-ag)" marker-end="url(#ar-ag)"/>
+<text x="20" y="16" font-size="13" fill="var(--d-text)" font-weight="700">Air gap</text><text x="230" y="16" font-size="13" fill="var(--d-text)" font-weight="700">Air break</text><text x="120" y="104" font-size="13" fill="var(--d-text)">2× the</text><text x="120" y="119" font-size="13" fill="var(--d-text)">opening</text><text x="160" y="140" font-size="12" fill="var(--d-text)">flood rim</text>
+<text x="290" y="150" font-size="13" fill="var(--d-text)">below</text><text x="290" y="165" font-size="13" fill="var(--d-text)">the rim</text><text x="20" y="222" font-size="13" fill="var(--d-text)">Ends above the rim</text><text x="230" y="222" font-size="13" fill="var(--d-text)">Ends inside, below the rim</text></svg><figcaption>An overflowing receptor can't reach an air gap. It can reach an air break, so that's only for water that wouldn't contaminate anything.</figcaption></figure>
     <div class="x"><table class="t">
       <tbody>
         <tr><th>Indirect waste</th><td>A pipe that doesn't tie straight into the drain. It ends in the open over a receptor (a hub, standpipe, floor sink or fixture), so a backed-up drain can't push or siphon sewage back into the equipment.</td></tr>
@@ -5778,6 +5812,10 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
   </section>
   <section data-sec="how" data-topic="Drains &amp; vents" data-kw="backwater valve sewer backup backflow sewage manhole cover basement flood check valve sewer surcharge">
     <div class="sec-head"><h2>How a backwater valve works</h2><small>Keeping the city sewer out of the basement</small></div>
+    <figure class="cut"><svg viewBox="0 0 400 230" role="img" aria-label="Two views of a backwater valve. Top: water from the house pushes the flap open and flows out to the sewer. Bottom: sewage backing up from the street pushes the flap shut against its seat."><defs><marker id="ar-bw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--d-roll)"/></marker><marker id="ar-bx" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--d-fit)"/></marker></defs>
+<path d="M24 70H376" fill="none" stroke="var(--d-pipe)" stroke-width="30" stroke-linejoin="round"/><rect x="168" y="44" width="64" height="52" rx="6" fill="var(--d-bg)" stroke="var(--d-pipe)" stroke-width="5"/><path d="M24 70H376" fill="none" stroke="var(--d-bg)" stroke-width="20" stroke-linejoin="round"/><path d="M24 70H168M232 70H376" fill="none" stroke="var(--d-bg)" stroke-width="20"/><path d="M24 170H376" fill="none" stroke="var(--d-pipe)" stroke-width="30" stroke-linejoin="round"/><rect x="168" y="144" width="64" height="52" rx="6" fill="var(--d-bg)" stroke="var(--d-pipe)" stroke-width="5"/><path d="M24 170H376" fill="none" stroke="var(--d-bg)" stroke-width="20" stroke-linejoin="round"/><path d="M24 170H168M232 170H376" fill="none" stroke="var(--d-bg)" stroke-width="20"/><circle cx="190" cy="52" r="4" fill="var(--d-text)"/><path d="M190 52L222 74" stroke="var(--d-fit)" stroke-width="5" stroke-linecap="round"/><path d="M190 150V190" stroke="var(--d-text)" stroke-width="2"/><circle cx="196" cy="152" r="4" fill="var(--d-text)"/><path d="M196 152V188" stroke="var(--d-fit)" stroke-width="5" stroke-linecap="round"/>
+<path d="M40 70H150" stroke="var(--d-roll)" stroke-width="3" marker-end="url(#ar-bw)"/><path d="M250 70H360" stroke="var(--d-roll)" stroke-width="3" marker-end="url(#ar-bw)"/><path d="M360 170H250" stroke="var(--d-fit)" stroke-width="3" marker-end="url(#ar-bx)"/>
+<text x="24" y="26" font-size="13" fill="var(--d-text)">House</text><text x="330" y="26" font-size="13" fill="var(--d-text)">Sewer</text><text x="24" y="112" font-size="13" fill="var(--d-text)" font-weight="700">Normal: flow pushes the flap open</text><text x="24" y="218" font-size="13" fill="var(--d-text)" font-weight="700">Backup: sewage pushes it shut</text></svg><figcaption>The flap swings only one way. That's also why upstairs fixtures shouldn't drain through it: shut, it blocks the house's own water too.</figcaption></figure>
     <div class="x"><table class="t">
       <tbody>
         <tr><th>The problem</th><td>When the street sewer backs up (a clog or a storm), it fills until it spills out the lowest opening it can find. That's either the manhole cover in the street or a floor drain in a basement.</td></tr>
@@ -5788,7 +5826,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
       </tbody></table></div>
     <p class="note">Rule wording from city adoptions of the IPC and IRC P3008 · checked Nov 2026. Find the manhole elevation on the civil plans or ask the city.</p>
   </section>
-  <section data-sec="how" data-topic="Drains &amp; vents" data-kw="water main service line curb stop curb box meter shutoff main shut off where water comes from sewer main lateral building drain building sewer septic tank drain field leach field sludge scum city water path whole house">
+  <section data-sec="how" data-topic="Drains &amp; vents" data-kw="where does water come from where does sewage go treatment plant wastewater conservancy district cuwcd timpanogos tssd water quality report ccr saratoga springs water source water main service line curb stop curb box meter shutoff main shut off where water comes from sewer main lateral building drain building sewer septic tank drain field leach field sludge scum city water path whole house">
     <div class="sec-head"><h2>From the main to the sewer</h2><small>The whole path through a house</small></div>
     <figure class="cut"><svg viewBox="0 0 400 215" role="img" aria-label="Top: water comes from the city main at the street, through the curb stop and meter, into the house through the main shutoff and PRV to the heater and fixtures. Bottom: drains leave the house as the building drain, pass a cleanout outside the foundation, and run as the building sewer to the city sewer or a septic tank."><defs><marker id="ar-ms" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--d-text)"/></marker></defs><g font-size="12" fill="var(--d-text)">
 <text x="10" y="16" font-weight="700">STREET</text><text x="330" y="16" font-weight="700">HOUSE</text>
@@ -5811,6 +5849,17 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><th>Septic</th><td>No city sewer: a tank holds the water long enough for solids to sink (sludge) and grease to float (scum). The clearer middle flows to a drain field, where the soil finishes the job. Bacteria do the work, so no grease, wipes or dumping chemicals. Utah systems are permitted by the local health department.</td></tr>
         <tr><th><span class="badge why">WHY</span>Digging</th><td>Call 811 before you dig for a sewer or service line. Numbers: <b>Contacts → Call</b>.</td></tr>
       </tbody></table></div>
+    <details class="more fold"><summary>Before the main and after the sewer: where Utah water comes from and goes</summary>
+    <div class="x"><table class="t">
+      <tbody>
+        <tr><th>Example: Saratoga Springs</th><td>Your drinking water is a mix: the city's own deep wells and treated water the city buys from the <b>Central Utah Water Conservancy District</b>, which draws on both groundwater and surface water. The city and the district chlorinate it. Saratoga Springs city site and 2024 water quality report.</td></tr>
+        <tr><th>Secondary (PI)</th><td>A whole separate system for outdoor watering, from irrigation wells, canals and Utah Lake. It isn't drinkable and must never tie into the house water: <b>Inspect → Cities → Secondary water (PI)</b>. Saratoga Springs Water Division.</td></tr>
+        <tr><th>Down the drain</th><td>House sewer → city sewer → the big lines of the <b>Timpanogos Sanitary Sewer District</b> (called the Timpanogos Special Service District, TSSD, until June 22, 2026) → its treatment plant on the north shore of Utah Lake. It treats sewage from about ten cities, mostly in north Utah County, and the cleaned water goes into Utah Lake under a state discharge permit. Saratoga Springs Sewer Division · TSSD · Utah public notices.</td></tr>
+        <tr><th>Smell at the tap</th><td>Saratoga Springs' own water page says a common source of drinking water odor is the home's water heater, not the city's water. Check the heater before you blame the main.</td></tr>
+        <tr><th>Any other city</th><td>Every community water system has to put out a yearly water quality report (the Consumer Confidence Report) by July 1, and it has to say where the water comes from. Search "<i>your city</i> water quality report". EPA, 40 CFR 141.</td></tr>
+      </tbody></table></div>
+    <p class="note">Checked Nov 2026. Districts merge and rename, so check the city's site when it matters.</p>
+    </details>
   </section>
   <section data-sec="how" data-topic="Water supply" data-kw="static pressure flowing residual pressure dynamic friction drop flush shower drops gauge reads 70 psi">
     <div class="sec-head"><h2>Static vs. flowing pressure</h2><small>Why the gauge lies a little</small></div>
@@ -6328,6 +6377,19 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
     </div>
     <div id="ex-done" aria-live="polite"></div>
     <p class="note"><span class="badge why">HOW</span> Wrong answers come from the same topic, so they look right. The clock gives 2 minutes a question, about the pace of a licensing exam. Misses go to the flashcards' <b>★ Missed</b> pile. These are the book's own cards, not real exam questions.</p>
+  </section>
+  <section data-sec="study" data-topic="Practice" data-kw="field math drills practice problems offset travel 45 22 1/2 60 fall slope per foot tape math fractions add subtract cut length center to center take-off quiz">
+    <div class="sec-head"><h2>Field math drills</h2><small>Fresh problems · checked to 1/16"</small></div>
+    <details class="explain"><summary>What is this? When do I use it?</summary><div><p><b>Use it when</b> you have five minutes (lunch, waiting on an inspector) and want the job-site math to be automatic.</p><p><b>How:</b> pick a kind, work it on paper or in your head, type your answer tape style (<b>20 1/2</b> is inches, <b>1' 8 1/2</b> is feet and inches) and tap <b>Check</b>. <b>How to work it</b> shows the steps. Every problem is made up fresh with the same math the calculators on Calc use.</p></div></details>
+    <div class="mode" id="dr-mode" role="group" aria-label="Kind of problem"><button type="button" data-dr="offset" aria-pressed="true">Offsets</button><button type="button" data-dr="fall" aria-pressed="false">Fall</button><button type="button" data-dr="tape" aria-pressed="false">Tape math</button><button type="button" data-dr="cut" aria-pressed="false">Cut length</button><button type="button" data-dr="mix" aria-pressed="false">Mix</button></div>
+    <p class="ex-q" id="dr-q">—</p>
+    <div class="calc">
+      <label for="dr-a">Your answer <i>(inches, tape style: 20 1/2 or 1' 8 1/2)</i><input id="dr-a" type="text" inputmode="text" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+      <div class="set-btns"><button type="button" class="btn" id="dr-check">Check</button><button type="button" class="btn ghost" id="dr-next">New problem</button></div>
+      <div class="dr-out" id="dr-out" role="status" aria-atomic="true"></div>
+    </div>
+    <details class="math" id="dr-how"><summary>How to work it</summary><ol id="dr-steps"></ol></details>
+    <p class="note"><span class="badge why">HOW</span> Offsets: travel = offset × the fitting's multiplier (45° 1.414, 22½° 2.613, 60° 1.155), the same numbers as <b>Calc → Layout → Offset multipliers</b>. Fall = run in feet × slope per foot. Cut length = center to center minus each fitting's take-off. An answer within 1/16" of exact counts as right.</p>
   </section>
   <section data-sec="study" data-topic="Code books" data-kw="2021 ipc chapters table of contents find layout map where is chapter 3 7 9 10 appendix e sections study test book tabs">
     <div class="sec-head"><h2>Find it in the 2021 IPC</h2><small>What each chapter covers</small></div>
@@ -10983,6 +11045,43 @@ const shopRedraw = () => { store.set("jpb-shop", SHOP); SECTIONS.forEach(s => { 
 $("shop-reset").addEventListener("click", () => { if (!Object.keys(SHOP).length || !confirm("Reset every shop edit back to typical?")) return; const was = SHOP; SHOP = {}; shopRedraw();
   undoToast("Shop edits reset.", () => { SHOP = was; shopRedraw(); }); });
 
+/* ---------- Field math drills: made-up problems, answers worked with the same math as the calculators ---------- */
+{ const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const f16 = x => { const neg = x < 0; x = Math.abs(x); let w = Math.floor(x), n = Math.round((x - w) * 16), d = 16; if (n === 16){ w++; n = 0; } while (n && n % 2 === 0){ n /= 2; d /= 2; }
+    return (neg ? "-" : "") + (w ? w : n ? "" : "0") + (n ? (w ? " " : "") + n + "/" + d : "") + '"'; };
+  const ftin = x => { const t = Math.round(Math.abs(x) * 16), ft = Math.floor(t / 192), r = (t - ft * 192) / 16; return (x < 0 ? "-" : "") + (ft ? ft + "' " : "") + (ft && r > 0 && r < 1 ? "0 " : "") + f16(r); };   /* 4' 0 5/8", the way a tape reads */
+  const both = x => Math.abs(x) >= 12 ? `${f16(x)} (${ftin(x)})` : f16(x);
+  const MULT = {45: 1.414, 22.5: 2.613, 60: 1.155}, ANG = {45: "45°", 22.5: "22½°", 60: "60°"};
+  const KINDS = ["offset", "fall", "tape", "cut"];
+  /* one problem: q (what to ask), ans (inches, exact), tol (how close counts), steps (how to work it) */
+  window.drillMake = (kind, seed) => { const r = rng(seed), pick = a => a[Math.floor(r() * a.length)], eighths = (lo, hi) => (lo * 8 + Math.floor(r() * ((hi - lo) * 8 + 1))) / 8;
+    if (kind === "mix") kind = pick(KINDS);
+    if (kind === "offset"){ const a = pick([45, 45, 22.5, 60]), off = eighths(6, 48), ans = off / Math.sin(a * Math.PI / 180), m = MULT[a];
+      return {kind, q: `You need to jog a pipe over ${f16(off)} with two ${ANG[a]} fittings. What's the travel, center to center?`, ans, tol: 1/16,
+        steps: [`Travel = offset × the ${ANG[a]} multiplier, ${m}`, `${f16(off)} × ${m} = ${(off * m).toFixed(3)}"`, `On the tape: ${both(ans)}`]}; }
+    if (kind === "fall"){ const sl = pick([1/8, 1/4, 1/4]), run = pick([0, 0.5]) + 4 + Math.floor(r() * 57), ans = run * sl, sn = sl === 1/8 ? "1/8" : "1/4";
+      return {kind, q: `A ${run}' run of drain at ${sn}" per foot. How much does it fall end to end?`, ans, tol: 1/16,
+        steps: [`Fall = run in feet × slope per foot`, `${run} × ${sn}" = ${f16(ans)}`, ans >= 12 ? `That's ${ftin(ans)}` : ""].filter(Boolean)}; }
+    if (kind === "tape"){ const A = eighths(14, 120), B = eighths(10, A - 2), add = r() < 0.5, ans = add ? A + B : A - B;
+      return {kind, q: `${ftin(A)} ${add ? "+" : "−"} ${ftin(B)} = ?`, ans, tol: 1/64,
+        steps: [`In inches: ${f16(A)} ${add ? "+" : "−"} ${f16(B)}`, add ? `Add the whole inches, then the fractions (8/8 makes 1" to carry)` : A % 1 < B % 1 ? `The top fraction is smaller, so borrow 1" (8/8) from the whole inches` : `Take away the whole inches, then the fractions`, `= ${both(ans)}`]}; }
+    const cc = eighths(12, 72), to = eighths(0.5, 2), ans = cc - 2 * to;
+    return {kind: "cut", q: `Center to center is ${both(cc)}. Each of the two fittings takes off ${f16(to)}. What's the cut length?`, ans, tol: 1/64,
+      steps: [`Cut = center to center − take-off at each end`, `${f16(cc)} − 2 × ${f16(to)} = ${f16(cc)} − ${f16(2 * to)}`, `= ${both(ans)}`]};
+  };
+  let kind = "offset", cur = null, streak = 0;
+  const say1 = (h, cls) => { const o = $("dr-out"); o.className = "dr-out" + (cls ? " " + cls : ""); o.innerHTML = h; o.hidden = !h; };
+  const next = () => { cur = drillMake(kind, (Date.now() ^ (Math.random() * 1e9)) | 0); $("dr-q").textContent = cur.q; $("dr-a").value = ""; say1(streak ? `Streak: <b>${streak}</b>` : "");
+    $("dr-steps").innerHTML = cur.steps.map(t => `<li>${esc(t)}</li>`).join(""); $("dr-how").open = false; };
+  const check = () => { if (!cur) return; const v = tapeIn($("dr-a").value);
+    if (!isFinite(v)){ say1("Can't read that. Type it tape style, like <b>20 1/2</b> or <b>1' 8 1/2</b>."); return; }
+    if (Math.abs(v - cur.ans) <= cur.tol + 1e-9){ streak++; say1(`✓ Right: ${esc(both(cur.ans))} · streak <b>${streak}</b>`, "ok"); }
+    else { streak = 0; say1(`Not quite. The answer is <b>${esc(both(cur.ans))}</b> (you had ${esc(both(v))}). Open <b>How to work it</b>.`, "warn"); $("dr-how").open = true; } };
+  $("dr-mode").addEventListener("click", e => { const b = e.target.closest("[data-dr]"); if (!b) return; kind = b.dataset.dr; $("dr-mode").querySelectorAll("[data-dr]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); next(); });
+  $("dr-check").addEventListener("click", check); $("dr-next").addEventListener("click", next);
+  $("dr-a").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); check(); } });
+  next();
+}
 /* ---------- Home: offline status, emergency, my jobs, pinned, recent ---------- */
 function offState(){
   if (window.claude) return {cls: "off-warn", t: `Online copy (claude.ai). <a href="${BOOK_URL}" target="_blank" rel="noopener">The GitHub book ↗</a> saves itself for no-signal use.`};
@@ -11884,7 +11983,7 @@ window.wxRender = WX.render;
 </script>
 <script>
 /* offline app: save the book on this device (GitHub Pages / home-screen install) */
-var BUILD = "handbook-2026-11-28b";
+var BUILD = "handbook-2026-11-28c";
 /* My jobs lives in jobs.js, loaded under this build's number so a phone never pairs a new book with an old tracker;
    sw.js saves the same name for offline. */
 (function(){ var s = document.createElement("script"); s.src = "jobs.js?v=" + encodeURIComponent(BUILD);
