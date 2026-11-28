@@ -792,6 +792,37 @@ with sync_playwright() as pw:
     check(pg.evaluate("localStorage.getItem('jpb-code')") == '"irc21"' or pg.evaluate("localStorage.getItem('jpb-code')") == 'irc21', "picking the IRC still saves")
     check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
     ctx.close()
+    print("20. Learn: field math drills are worked right")
+    import math
+    ctx, pg = fresh(); open_book(pg)
+    bad = []
+    def nums(t): return [sum(float(x.split("/")[0]) / float(x.split("/")[1]) if "/" in x else float(x) for x in g.split()) for g in re.findall(r"\d+ \d+/\d+|\d+/\d+|\d+", t)]
+    def tape(t):
+        t = t.strip(); ft = 0
+        if "'" in t: a, t = t.split("'", 1); ft = float(a)
+        t = t.replace('"', "").strip(); return ft * 12 + (nums(t)[0] if t else 0)
+    for seed in range(1, 121):
+        for k in ("offset", "fall", "tape", "cut"):
+            d = pg.evaluate(f"drillMake('{k}', {seed})"); q = d["q"]
+            if k == "offset":   # offset ÷ sin(angle), by hand
+                off = nums(q.split("over ")[1].split('"')[0])[0]; ang = 22.5 if "22½" in q else 60 if "60°" in q else 45
+                want = off / math.sin(math.radians(ang))
+            elif k == "fall": want = float(q.split("A ")[1].split("'")[0]) * (0.125 if "1/8" in q else 0.25)
+            elif k == "tape":
+                add = " + " in q; left, right = q.replace(" = ?", "").split(" + " if add else " − ")
+                want = tape(left) + tape(right) if add else tape(left) - tape(right)
+            else: want = nums(q.split("is ")[1].split('"')[0])[0] - 2 * nums(q.split("takes off ")[1].split('"')[0])[0]
+            if abs(d["ans"] - want) > 1e-6: bad.append((k, seed, q, d["ans"], want))
+    check(not bad, "480 made-up drill problems match the answer worked by hand (offset ÷ sin angle, run × slope, tape add/subtract, C-C minus take-offs)" + (": " + str(bad[:3]) if bad else ""))
+    pg.evaluate("location.hash='#learn/study'"); pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('[data-dr=fall]').click()"); pg.wait_for_timeout(100)
+    q = pg.evaluate("document.getElementById('dr-q').textContent"); ans = float(q.split("A ")[1].split("'")[0]) * (0.125 if "1/8" in q else 0.25)
+    pg.fill("#dr-a", str(ans)); pg.click("#dr-check"); ok1 = "Right" in pg.inner_text("#dr-out")
+    pg.click("#dr-next"); pg.fill("#dr-a", "999"); pg.click("#dr-check"); ok2 = "Not quite" in pg.inner_text("#dr-out") and pg.evaluate("document.getElementById('dr-how').open")
+    pg.fill("#dr-a", "abc"); pg.click("#dr-check"); ok3 = "Can't read" in pg.inner_text("#dr-out")
+    check(ok1 and ok2 and ok3, "drills: a right answer counts, a wrong one shows the answer and the steps, junk asks again")
+    check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
+    ctx.close()
     br.close()
 
 print(f"\n{'ALL PASSED' if not FAILS else str(len(FAILS)) + ' FAILED'}")
