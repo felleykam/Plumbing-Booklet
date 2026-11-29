@@ -289,7 +289,7 @@ input,select{font:inherit}
 .chips.pick{padding:0}
 .chips.pick button[aria-pressed="true"]{background:var(--hv);color:var(--k);border-color:var(--k)}
 .chips button{font-family:var(--mono);font-weight:700;font-size:14.5px;text-transform:none;letter-spacing:0;min-height:46px;padding:2px 10px;background:var(--zebra)}
-.linkish{appearance:none;font:inherit;font-weight:700;background:none;border:0;padding:10px 4px;min-height:44px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--ul);text-decoration-thickness:3px;text-underline-offset:4px;cursor:pointer}
+.linkish{appearance:none;font:inherit;font-weight:700;background:none;border:0;padding:10px 4px;min-height:44px;min-width:44px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--ul);text-decoration-thickness:3px;text-underline-offset:4px;cursor:pointer}
 .keys{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;border-bottom:1px solid var(--rule)}
 .keys button{appearance:none;flex:1 0 auto;min-width:52px;min-height:54px;padding:4px 10px;font-family:var(--mono);font-weight:700;font-size:19px;color:var(--ink);background:var(--zebra);border:var(--bw) solid var(--edge);border-radius:var(--r);cursor:pointer}
 .keys button:active{background:var(--hv);color:var(--k)}
@@ -411,7 +411,7 @@ details.math li::marker{font-weight:700;color:var(--muted)}
 .wx-startrow{padding-top:0}.wx-startrow label{max-width:220px}
 .wx-links{flex-wrap:wrap}.wx-links a{display:inline-flex;align-items:center;min-height:44px}
 .jb-wxb{font-weight:800}
-.jb-wxl{display:block;text-align:left;margin:4px 12px 2px;min-height:40px;font-size:14px}
+.jb-wxl{display:block;text-align:left;margin:4px 12px 2px;min-height:44px;font-size:14px}
 .flag.warn-flag{background:var(--zebra);border-left-color:var(--caution)}
 /* ===== weather ===== */
 .wx-loc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px 0}
@@ -442,7 +442,7 @@ section[data-sec]{content-visibility:auto;contain-intrinsic-size:auto 500px}
 .jn-mode .seg{margin:0}
 .jn-mode>span{white-space:nowrap}
 .jt-open .jn-mode .jb-seg,.jn-mode .jb-seg{display:flex;flex:none;padding:0;gap:6px}
-.jn-mode .jb-seg button{min-height:40px;padding:4px 12px;font-size:14px}
+.jn-mode .jb-seg button{min-height:44px;padding:4px 12px;font-size:14px}
 /* list page: search and New job on one line, filters on one line */
 .jb-toprow{display:flex;gap:8px;align-items:stretch;padding:10px 12px 0}
 .jb-toprow input{flex:1;min-width:0;min-height:48px;padding:6px 10px;font:600 16px var(--body);border:var(--bw) solid var(--edge);border-radius:var(--r);background:var(--sheet);color:var(--ink)}
@@ -452,7 +452,7 @@ section[data-sec]{content-visibility:auto;contain-intrinsic-size:auto 500px}
 .jb-rulesd{margin:8px 12px}
 .jb-techd summary{overflow-wrap:anywhere}
 .jt-dates{margin:6px 12px 2px;background:none;border:0}
-.jt-dates summary{font-size:15px;color:var(--muted);min-height:40px;padding:6px 0}
+.jt-dates summary{font-size:15px;color:var(--muted);min-height:44px;padding:6px 0}
 .jt-dates summary::before{content:none}
 .jt-dates[open]{border-bottom:1px solid var(--rule)}
 /* Home's My jobs: the name, the stage and what's next; the full row is one tap away */
@@ -479,10 +479,10 @@ section[data-sec]{content-visibility:auto;contain-intrinsic-size:auto 500px}
 .jb-cam{opacity:.4;font-size:19px;filter:grayscale(1)}
 .jb-ndb{opacity:.45;font-size:20px}.jb-ndb.on{opacity:1;color:var(--danger)}
 .jb-ndt{color:var(--muted)}.jb-ndw{color:var(--danger)!important;font-weight:700}
-.card-h .jb-ckedit{min-height:40px;padding:2px 10px;font-size:13px;margin-left:auto}
+.card-h .jb-ckedit{min-height:44px;padding:2px 10px;font-size:13px;margin-left:auto}
 .jb-cam:hover,.jb-cam:focus-visible{opacity:1;filter:none}
 .jn-hist{margin:0 10px 8px;font-size:15px}
-.jn-hist summary{cursor:pointer;color:var(--muted);font-weight:700;min-height:36px;display:flex;align-items:center}
+.jn-hist summary{cursor:pointer;color:var(--muted);font-weight:700;min-height:44px;display:flex;align-items:center}
 .jn-hv{border-left:3px dashed var(--rule);padding:2px 0 2px 10px;margin:6px 0}
 .jn-hvh{margin:0;font-size:13.5px;color:var(--muted)}
 .jb-act{list-style:none;margin:0;padding:4px 12px 10px;font-size:15px}
@@ -563,9 +563,9 @@ label.jb-chk input{width:26px;height:26px;flex:none}
 .pv-bar{padding:6px 8px;border-bottom:1px solid var(--rule);display:grid;gap:6px}.pv-panel{display:grid;gap:6px}.pv-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pv-row input{flex:1 1 160px;min-width:0}.pv-row .btn{min-width:44px}.pv-st{margin:0;font-size:14px;font-weight:700;min-height:1.2em}.pv-st small{font-weight:400;display:block;opacity:.85}.pv-all{font-size:14px}.pv-scd>summary{font-size:14px;font-weight:700;cursor:pointer;padding:4px 0}.pv-scd[open]>summary{margin-bottom:6px}.pv-scd>.pv-row+.pv-row,.pv-scd>.pv-row+.pv-all{margin-top:6px}.pv-big{font-size:22px;font-weight:800}
 .pv-ov{position:absolute;z-index:2;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}.pv-hit{fill:rgba(255,214,0,.45);stroke:#c79c00;vector-effect:non-scaling-stroke;stroke-width:1}.pv-hit.on{fill:rgba(255,120,0,.45);stroke:#ff3d00;stroke-width:3}.pv-ml{stroke:#ff1a1a;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linecap:round}.pv-ml.cal{stroke:#0a7cff}.pv-mp{fill:#fff;stroke:#ff1a1a;stroke-width:2;vector-effect:non-scaling-stroke}.pv-mp.cal{stroke:#0a7cff}
 .jv-wrap.jv-meas{cursor:crosshair}
-.pv-mm button{min-height:40px}#pv-mst,#pv-pst{min-height:4.4em}   /* room for the longest message, so the sheet below never moves while you tap */.pv-rl{fill:none;stroke:#ff1a1a;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.pv-mm button{min-height:44px}#pv-mst,#pv-pst{min-height:4.4em}   /* room for the longest message, so the sheet below never moves while you tap */.pv-rl{fill:none;stroke:#ff1a1a;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .pv-pin circle{fill:#ffd400;stroke:#000;stroke-width:2;vector-effect:non-scaling-stroke}.pv-pin.sel circle{fill:#ff6a00}.pv-pin.new circle{fill:#fff;stroke-dasharray:3 2}.pv-pin text{fill:#000;font-weight:800;font-family:system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
-.pv-pinl{display:flex;flex-direction:column;gap:4px;max-height:132px;overflow-y:auto}.pv-pinl button{appearance:none;text-align:left;min-height:40px;padding:6px 10px;border:1px solid var(--rule);border-radius:var(--r);background:var(--sheet);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.pv-pinl button b{margin-right:6px}
+.pv-pinl{display:flex;flex-direction:column;gap:4px;max-height:132px;overflow-y:auto}.pv-pinl button{appearance:none;text-align:left;min-height:44px;padding:6px 10px;border:1px solid var(--rule);border-radius:var(--r);background:var(--sheet);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.pv-pinl button b{margin-right:6px}
 .jv-wrap.jv-pdfv{display:block;background:#3a3f44;touch-action:pan-x pan-y}.jv-pdfv .jv-msg{margin:40px auto}
 .pv-pages{position:relative;box-sizing:border-box;padding:8px}.pv-pg{position:relative;margin:0 0 8px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5);overflow:hidden}.pv-pg:last-child{margin-bottom:0}.pv-base{display:block;width:100%;height:100%}.pv-det{position:absolute;display:block}
 .jv-msg{margin:auto;padding:16px;color:#fff;text-align:center;font-weight:700}
@@ -642,7 +642,7 @@ dialog.mk-dlg,dialog.mk-dlg button{touch-action:manipulation}   /* Mark up: a fi
 .jn-gap{height:6px}
 .jn-b .jn-d1{margin-left:18px}.jn-b .jn-d2{margin-left:36px}.jn-b .jn-d3{margin-left:54px}
 .jn-pre{margin:6px 0;padding:8px 10px;font-family:var(--mono);font-size:14.5px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--zebra);border:1px solid var(--rule);border-radius:var(--r)}
-.jn-task{display:flex;gap:10px;align-items:flex-start;min-height:40px;padding:5px 0;cursor:pointer}
+.jn-task{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:5px 0;cursor:pointer}
 .jn-task input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--k)}
 .jn-task input:checked+span{text-decoration:line-through;color:var(--muted)}
 .jn-link,.jn-tag{appearance:none;border:0;background:none;padding:4px 1px;margin:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--acc,currentColor)}
@@ -730,8 +730,8 @@ dialog.mk-dlg,dialog.mk-dlg button{touch-action:manipulation}   /* Mark up: a fi
 .hm-next{margin:8px 12px 0}.hm-hint{padding:6px 12px 0}.hm-today .jb-wxl{margin:8px 12px 0}
 .hm-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px 0}.hm-acts .btn{min-height:48px;justify-content:center;text-align:center}.jn-dl{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;margin:0}.jn-dl input{width:auto;min-height:44px}
 /* phones: a checklist line gets the full width, its ⊘ 📷 ✎ sit on a short row under it */
-@media (max-width:560px){.jb-punch li:is(:has(.jb-ndb),:has(input[data-pk])){flex-wrap:wrap;column-gap:4px;padding-bottom:2px}.jb-punch li:is(:has(.jb-ndb),:has(input[data-pk]))>label{flex:1 1 100%;min-height:40px}
-  .jb-punch li:is(:has(.jb-ndb),:has(input[data-pk]))>label+*{margin-left:auto}.jb-punch li:is(:has(.jb-ndb),:has(input[data-pk]))>.jb-x{min-height:36px;margin-top:-4px}}
+@media (max-width:560px){.jb-punch li:is(:has(.jb-ndb),:has(input[data-pk])){flex-wrap:wrap;column-gap:4px;padding-bottom:2px}.jb-punch li:is(:has(.jb-ndb),:has(input[data-pk]))>label{flex:1 1 100%;min-height:44px}
+  .jb-punch li:is(:has(.jb-ndb),:has(input[data-pk]))>label+*{margin-left:auto}.jb-punch li:is(:has(.jb-ndb),:has(input[data-pk]))>.jb-x{min-height:44px;margin-top:-4px}}
 /* notes: questions, dates, facts, the colored how-to; job tree; folding */
 .jn-q span{color:var(--pal-blue)}
 .jn-q .jn-qm{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--pal-blue);color:var(--sheet);font-size:13px}
@@ -804,13 +804,13 @@ dialog.mk-dlg,dialog.mk-dlg button{touch-action:manipulation}   /* Mark up: a fi
 .jb-leftl .jb-sendrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 8px 30px;padding:8px;border:2px dashed var(--edge);border-radius:10px}.jb-sendrow .sub{flex-basis:100%}.jb-sendrow .btn{min-height:44px}
 .jn-openbox{margin-top:0}
 .jn-gh{margin:10px 12px 0;font-family:var(--display);font-weight:800;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--sc,var(--muted))}
-.jn-mode .jn-vl{flex-direction:row;align-items:center;gap:6px}.jn-mode .jn-vl select{min-height:40px;font-size:15px;width:auto}
+.jn-mode .jn-vl{flex-direction:row;align-items:center;gap:6px}.jn-mode .jn-vl select{min-height:44px;font-size:15px;width:auto}
 .jn-b label.jn-flag{display:flex}.jn-b label.jn-flag input{accent-color:var(--danger)}
 .jn-b label.jn-fdone{background:var(--zebra);border-left:8px solid var(--rule);color:var(--muted);font-weight:600}.jn-b label.jn-fdone input:checked+span{text-decoration:none}
 .jn-pin[aria-pressed="false"]{filter:grayscale(1);opacity:.55}
 .jb-donef{appearance:none;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 12px;border:0;border-top:1px dashed var(--rule);background:none;color:var(--muted);font:inherit;font-weight:700;text-align:left;cursor:pointer}
 .jb-dones{opacity:.85}
-.jb-nxb{appearance:none;display:block;width:100%;min-height:36px;padding:3px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.jb-leftl li:has(.jb-nxb){padding:0}.jb-nxb:active{background:color-mix(in srgb,var(--hv) 30%,transparent)}
+.jb-nxb{appearance:none;display:block;width:100%;min-height:44px;padding:3px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.jb-leftl li:has(.jb-nxb){padding:0}.jb-nxb:active{background:color-mix(in srgb,var(--hv) 30%,transparent)}
 .jn-stg{font-weight:700;color:var(--sc,var(--muted))}
 details.explain.jb-add summary::before{content:"+"}
 details.explain.jb-fold summary::before{content:"▸";background:none;color:var(--ink);width:16px;font-size:14px}
@@ -976,7 +976,7 @@ footer{column-span:all;color:var(--muted);font-size:14.5px;border-top:var(--bw) 
 /* ===== my code, my city, my numbers ===== */
 .seg-lbl{align-self:center;font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);flex:1 1 100%}
 .mn-x{width:1%;white-space:nowrap}
-.mn-x .linkish{padding:6px 2px;min-height:40px}
+.mn-x .linkish{padding:6px 2px;min-height:44px}
 .mc-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .mc-gap{color:var(--muted);font-style:italic}
 /* ===== flashcards: why line, box counts ===== */
@@ -1495,7 +1495,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
   </div>
   <div class="jv-wrap" id="jv-body"></div>
   <p class="note jv-note" id="jv-note" hidden></p>
-  <div class="mk-btns"><button type="button" class="btn ghost" id="jv-zoom" hidden>Zoom in</button><button type="button" class="btn ghost" id="jv-send">Open in another app</button><button type="button" class="btn" id="jv-close">Close</button></div>
+  <div class="mk-btns"><button type="button" class="btn ghost" id="jv-zoom" hidden>Zoom in</button><button type="button" class="btn ghost" id="jv-info" hidden>File info</button><button type="button" class="btn ghost" id="jv-send">Open in another app</button><button type="button" class="btn" id="jv-close">Close</button></div>
 </dialog>
 <dialog id="mk-dlg" class="mk-dlg" aria-labelledby="mk-title"><div class="jf-top"><b id="mk-title">Mark up a copy</b><button type="button" class="jb-x" id="mk-x" aria-label="Close without saving">✕</button></div>
   <div class="mk-tools" role="toolbar" aria-label="Markup tools">
@@ -1605,7 +1605,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
     <div class="set-grp" id="set-act"><h3>Behavior</h3>
       <div class="row"><b>Open the book to</b>
         <label class="sel"><select id="set-start" aria-label="Open the book to">
-          <option value="home">Home</option><option value="calc">Calc</option><option value="rough">Build</option><option value="mech">Service</option><option value="trim">Trim</option><option value="inspect">Inspect</option><option value="contacts">Contacts</option><option value="site">Jobsite</option><option value="learn">Learn</option><option value="mine">★ Pinned</option></select></label></div>
+          <option value="home">Home</option><option value="calc">Calc</option><option value="rough">Build</option><option value="mech">Service</option><option value="trim">Trim</option><option value="inspect">Inspect</option><option value="contacts">Contacts</option><option value="site">Jobsite</option><option value="learn">Learn</option><option value="mine">★ Starred</option></select></label></div>
       <div class="row"><b>Home shortcuts</b>
         <div class="chips pick" id="set-homego" role="group" aria-label="Home shortcuts"></div>
         <p class="sample" id="set-homego-note"></p></div>
@@ -1618,7 +1618,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <button type="button" class="tog" role="switch" data-t="wake"><span><b>Keep the screen on</b><small>While the book is open. Handy with dirty gloves. Uses more battery.</small></span></button>
         <button type="button" class="tog" role="switch" data-t="tip"><span><b>Tip of the day</b><small>One flashcard on Home.</small></span></button>
         <button type="button" class="tog" role="switch" data-t="chip"><span><b>Code banner</b><small>The UT strip showing which code you're on.</small></span></button>
-        <button type="button" class="tog" role="switch" data-t="stars"><span><b>Pin stars on cards</b><small>The ☆ that pins a card to Mine.</small></span></button>
+        <button type="button" class="tog" role="switch" data-t="stars"><span><b>Stars on cards</b><small>The ☆ that saves a card to Mine → Starred.</small></span></button>
         <button type="button" class="tog" role="switch" data-t="fx"><span><b>Fun stuff</b><small>Splashes, jokes and rank-ups. Off = all business.</small></span></button>
         <button type="button" class="tog" role="switch" data-t="wxIcon"><span><b>Weather in the header</b><small>The sky and temperature next to Settings. Checks the forecast every 10 minutes while the book is open.</small></span></button>
         <button type="button" class="tog" role="switch" data-t="pnCopy"><span><b>Tap a phone number to copy</b><small>Off: on a phone, a tap calls and a long press copies. On: a tap copies.</small></span></button>
@@ -1696,7 +1696,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
       <button type="button" data-group="contacts" data-g="contacts"><b>Contacts</b><span>Emergency · utilities · tech lines · supply houses</span></button>
       <button type="button" data-group="site" data-g="site"><b>Jobsite</b><span>Weather go/no-go · safety · electrical</span></button>
       <button type="button" data-group="learn" data-g="learn"><b>Learn</b><span>How it works · flashcards · glossary · tools · license</span></button>
-      <button type="button" data-group="mine" data-g="mine"><b>Mine</b><span>Jobs · pinned · notes · tape · shop</span></button>
+      <button type="button" data-group="mine" data-g="mine"><b>Mine</b><span>Jobs · starred · notes · tape · shop</span></button>
       <button type="button" data-act="share"><b>Share the book</b><span>QR code for a coworker's phone</span></button>
       <button type="button" data-act="settings"><b>Settings</b><span>Look · text size · code · backup · about</span></button>
     </div></div></div>
@@ -1705,7 +1705,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
     <div class="sheet-in">
     <div class="sheet-bar"><h2 id="setup-title">Set up</h2><button type="button" class="close" id="setup-skip">Skip</button></div>
     <div class="sheet-body">
-      <p class="sample">Three questions so the book fits your work. Change any of them later in Settings.</p>
+      <p class="sample">Two questions so the book fits your work. Change any of them later in Settings.</p>
       <p class="sample"><b>Before you start: this book is not the code.</b> The rules in it are our summaries. The IPC and IRC belong to the International Code Council, and your inspector has the last word.</p>
       <div class="set-grp"><h3>1 · Code I work under</h3>
         <div class="seg" id="setup-code" role="group" aria-label="Code I work under"><button type="button" data-code="ipc21">2021 IPC</button><button type="button" data-code="irc21">2021 IRC (houses)</button><button type="button" data-code="ipc24">2024 IPC</button></div>
@@ -1739,15 +1739,15 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
   <div class="res-bar" id="res-bar" hidden></div>
 
   <div class="book" role="main">
-  <section data-sec="pins" id="pins-help">
-    <div class="sec-head"><h2>Pinned cards</h2><small>Your shortcuts · saved on this device</small></div>
-    <p class="note" id="pins-note">Tap the <b>☆</b> on any card's header to pin it here. Good for the cards you open every day: the offset calculator, your rough-in heights, a tech line.</p>
+  <section data-sec="pins" id="pins-help" data-kw="starred cards star save a card favorite favourite bookmark shortcuts pin pinned">
+    <div class="sec-head"><h2>Starred cards</h2><small>Your shortcuts · saved on this device</small></div>
+    <p class="note" id="pins-note">Tap the <b>☆</b> on any card's header to star it and keep it here. Good for the cards you open every day: the offset calculator, your rough-in heights, a tech line.</p>
   </section>
   <section data-sec="notes" id="notes-help" data-kw="my notes card notes">
     <div class="sec-head"><h2>Card notes</h2><small>Your notes on any card in the book · job notes live in My jobs</small></div>
     <p class="note" id="notes-note">Open any card's <b>⋯</b> menu and pick <b>Add a note</b>: "Lehi inspector wants the test cap visible." Notes show on the card, turn up in search and go in your backup.</p>
   </section>
-  <section data-sec="jobs" id="jobs-card" data-kw="my jobs job tracker timeline stages underground top-out rough-in gas finish trim final warranty lead superintendent super people directions jobs list address lot builder customer phase status inspections booked pass fail partial hours log apprentice hours license punch list materials photos pictures files pdf plans jobs settings next up coming up rules for every job colors license goal backup recently deleted restore technician gate code">
+  <section data-sec="jobs" id="jobs-card" data-kw="my jobs new job add a job start a job job tracker plan pins notes on a plan pdf plans timeline stages underground top-out rough-in gas finish trim final warranty lead superintendent super people directions jobs list address lot builder customer phase status inspections booked pass fail partial hours log apprentice hours license punch list materials photos pictures files pdf plans jobs settings next up coming up rules for every job colors license goal backup recently deleted restore technician gate code">
     <div class="sec-head"><h2>My jobs</h2><small>Jobs · notes · inspections · photos · on this phone only</small></div>
     <div id="jb-body"></div>
   </section>
@@ -1769,7 +1769,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
     <div id="home-body"></div>
     <button type="button" class="tip" id="tip" hidden aria-expanded="false"><span class="badge">TIP</span> <span id="tip-q"></span><span class="tip-a" id="tip-a" hidden></span></button>
     <button type="button" class="news-line" id="news-go"><span class="dot" id="news-dot" hidden></span><b>What's new:</b> <span id="news-txt"></span> ›</button>
-    <p class="note"><button type="button" class="linkish" id="setup-open">Set up: code, city, text size</button></p>
+    <p class="note"><button type="button" class="linkish" id="setup-open">Set up: code, text size</button></p>
   </section>
 <section data-sec="home" data-kw="which tool situation help weird piping odd angle obstacle what calculator do i use all calculators list index">
     <div class="sec-head"><h2>Which tool?</h2><small>Every calculator, by the job it does</small></div>
@@ -2138,7 +2138,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
       <label for="sl-pitch" id="sl-pitch-l">Slope<select id="sl-pitch">
         <option value="0.0625">¹⁄₁₆" / ft</option><option value="0.125">⅛" / ft</option>
         <option value="0.25" selected>¼" / ft</option><option value="0.5">½" / ft</option></select></label>
-      <label for="sl-fall" id="sl-fall-l" hidden>Fall <i>(laser difference, like 4 1/2)</i><input id="sl-fall" type="text" inputmode="text" autocomplete="off" spellcheck="false" value="4"></label>
+      <label for="sl-fall" id="sl-fall-l" hidden>Fall, inches <i>(laser difference, like 4 1/2, or 1' 2 in feet)</i><input id="sl-fall" type="text" inputmode="text" autocomplete="off" spellcheck="false" value="4"></label>
       <div class="ans" id="sl-ans" role="status" aria-atomic="true"></div>
     </div>
     <details class="math"><summary>Show the math</summary><ol id="sl-math"></ol></details>
@@ -2512,7 +2512,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><th>Measure long</th><td>Your ruler slip is the same size on a short line or a long one, so a long line spreads it thin. Calibrate on the longest written dimension you can find: a ¹⁄₃₂" slip on a 30 ft line is ⅒ the error per foot of the same slip on a 3 ft line. A thick wall line can be an inch or more wide at ¼".</td></tr>
         <tr><th>Both directions</th><td>Copies can stretch more one way than the other. In <b>Scale a plan → Calibrate</b>, fill in the optional 2nd dimension running the other way: it tells you if the copy stretched.</td></tr>
         <tr><th>Which line?</th><td>Plans dimension to the stud face, foundation face or centerline: the note or the dimension's end ticks say which. Fixture rough-ins count from the <b>finished</b> wall.</td></tr>
-        <tr><th>PDF on a phone</th><td>Zoom has no scale. In a measuring PDF app (Bluebeam: Measure → Calibrate), trace a known dimension, enter its length, then check a second one before you trust it.</td></tr>
+        <tr><th>PDF on a phone</th><td>Zoom alone has no scale. Add the PDF to a job (<b>Mine → Jobs</b> → the job → <b>Add files</b>), tap it, <b>Open full screen</b>, then <b>📏 Measure</b>: calibrate on a written dimension and check a second one before you trust it. <b>📍 Pins</b> put a numbered note on the sheet.</td></tr>
         <tr><th>Site plans</th><td>Engineer's scale (1" = 20', 30'…) for the sewer lateral and water service. Use the invert elevations (IE) for your fall budget: <b>Calc → Grade → Slope &amp; fall</b> and <b>Calc → Grade → Laser rod targets</b>.</td></tr>
         <tr><th>Your own sketch</th><td>Use <b>Real → paper</b> above to draw an iso or a take-off to scale on graph paper.</td></tr>
       </tbody></table></div>
@@ -2946,7 +2946,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><th>Fittings</th><td>San tee: horizontal → vertical only. Combo or long sweep for vertical → horizontal and horizontal → horizontal.</td></tr>
         <tr><th>Washer standpipe</th><td>18"–42" above the trap weir.</td></tr>
       </tbody></table></div>
-    <p class="note">Trap arm lengths: IPC Table 909.1 / IRC Table P3105.1, the same in 2021 and 2024. Why the limit exists: <b>Learn → How it works</b>.</p>
+    <p class="note">Trap arm lengths: IPC Table 909.1 / IRC Table P3105.1, the same in 2021 and 2024. Why the limit exists: <b>Learn → How it works</b>. Trap-arm lengths checked against ICC's 2021 venting brochure (Table 909.1) · Nov 2026.</p>
   </section>
   <section data-sec="drains" data-kw="fixture dfu trap size drain size tub drain shower drain lav kitchen sink toilet washer standpipe floor drain drainage fixture units table 709.1">
     <div class="sec-head"><h2>Fixture DFU &amp; trap size</h2><small>2021 IPC Table 709.1</small></div>
@@ -2967,7 +2967,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><td><b>Bathroom group</b>, 1.6 gpf toilet</td><td class="n">5</td><td>—</td></tr>
         <tr><td>Bathroom group, over 1.6 gpf</td><td class="n">6</td><td>—</td></tr>
       </tbody></table></div>
-    <p class="note"><b>Bathroom group</b> = toilet + lav + tub or shower on the same floor level; a bidet and an emergency floor drain are already included. Add fixtures outside that list (a second lav) separately. The IRC also has half-bath, kitchen and laundry groups. <b>Houses: IRC Table P3201.7 wants a 2" shower trap.</b> Unlisted fixtures go by trap size: 1¼" = 1, 1½" = 2, 2" = 3, 3" = 5, 4" = 6.</p>
+    <p class="note"><b>Bathroom group</b> = toilet + lav + tub or shower on the same floor level; a bidet and an emergency floor drain are already included. Add fixtures outside that list (a second lav) separately. The IRC also has half-bath, kitchen and laundry groups. <b>Houses: IRC Table P3201.7 wants a 2" shower trap.</b> Unlisted fixtures go by trap size: 1¼" = 1, 1½" = 2, 2" = 3, 3" = 5, 4" = 6. Table 709.1 values checked against the 2021 table text in ICC's code hearing documents and city adoptions · Nov 2026.</p>
   </section>
   <section data-sec="drains" data-kw="branch stack size dfu capacity horizontal branch interval how many fixtures drain size table 710.1">
     <div class="sec-head"><h2>Branches &amp; stacks</h2><small>Max DFU · 2021 IPC Table 710.1(2)</small></div>
@@ -3088,7 +3088,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
     <div class="x"><table class="t out"><tbody>
       <tr class="hit" aria-live="polite" aria-atomic="true"><th>Individual / branch vent</th><td id="vs-ans2" class="big">—</td><td class="sub">½ the drain, min 1¼", +1 size over 40 ft (906.2)</td></tr>
     </tbody></table></div>
-    <p class="note">Houses are inspected to the IRC (P3113), which sizes vents the same way in most cases; check the table your inspector uses. Developed length is measured from the vent connection to open air. Don't size a vent smaller than the code allows for its own section, even if the table would.</p>
+    <p class="note">Houses are inspected to the IRC (P3113), which sizes vents the same way in most cases; check the table your inspector uses. Developed length is measured from the vent connection to open air. Don't size a vent smaller than the code allows for its own section, even if the table would. The 906.2 rule (half the drain, 1¼" min, up a size over 40 ft) checked against ICC's own 2021 venting brochure · Nov 2026.</p>
   </section>
   <section data-sec="vents" data-kw="radon pipe passive radon system soil gas vent label not a plumbing vent slab sub-slab mitigation riser">
     <div class="sec-head"><h2>Radon pipe is not a vent</h2><small>Utah DEQ guidance</small></div>
@@ -3142,7 +3142,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><td>Copper ≥1½"</td><td class="n">10 ft</td><td class="n">10 ft</td></tr>
         <tr><td>ABS / PVC</td><td class="n">4 ft</td><td class="n">10 ft</td></tr>
       </tbody></table></div>
-    <p class="note">Plastic verticals <b>2" and smaller</b> also need a mid-story guide (IPC 308.5 / IRC P2605.1).</p>
+    <p class="note">Plastic verticals <b>2" and smaller</b> also need a mid-story guide (IPC 308.5 / IRC P2605.1). Table 308.5 checked against the code text as adopted by states and cities, and PPFA's PEX guide · Nov 2026.</p>
   </section>
   <section data-sec="supply" data-kw="flow limit gpm gpf showerhead lav faucet kitchen faucet toilet utah water saving watersense max flow 2.0 1.5 1.28">
     <div class="sec-head"><h2>Fixture flow limits</h2><small>New construction</small></div>
@@ -4245,7 +4245,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><th>Angle stops</th><td>½" inlet (sweat, PEX, compression) to <b>⅜" OD compression</b> out. Toilet supplies end in a ⅞" ballcock nut.</td></tr>
         <tr><th>Toilet</th><td>Measure rough first (12" typical). Flange on top of the finished floor. Snug closet bolts side to side, a little at a time; over-torque cracks china. Ask the builder whether they want the base caulked.</td></tr>
         <tr><th>Disposer + dishwasher</th><td><b>Knock out the dishwasher plug</b> inside the disposer inlet before hooking up, or the dishwasher won't drain. Fish the plug out.</td></tr>
-        <tr><th>Dishwasher drain</th><td>High loop to the underside of the counter or an air gap, whichever your code and inspector require. <span class="badge why">WHY</span> It keeps dirty sink water from siphoning back into the dishwasher.</td></tr>
+        <tr><th>Dishwasher drain</th><td>High loop or air gap: <b>Kitchen hookups</b>, the next card.</td></tr>
         <tr><th>Lav / sink traps</th><td>Slip joints stay accessible. Trap no bigger than the drain it empties into.</td></tr>
         <tr><th>Before you leave</th><td>Aerators off and flushed, then back on. Check every stop and supply for weeps after 10 minutes. Leave the install sheets for the owner (SLC checks them at rough and final).</td></tr>
               <tr><th>Supply lines</th><td>Plastic nuts (toilet supply, fill-valve locknut) go on <b>by hand</b>. If it weeps, turn just enough to stop it: no wrench (Fluidmaster). A cranked plastic nut cracks later and floods the house. Bleach and cleaners stored under a sink can eat the stainless braid, so replace any line that looks rusty or frayed.</td></tr>
@@ -4597,15 +4597,15 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
     <p class="note"><b>Before you call:</b> photo the label or rating plate (model + serial), know the install date, and have the address. Hours are Mountain Time and can change; numbers checked Oct 2026.</p>
   </section>
   <section data-sec="techlines" data-kw="sump pump sewage ejector grinder zoeller liberty air admittance valve aav studor flush valve flushometer sloan fill valve fluidmaster csst tracpipe omegaflex yard hydrant frost free hose bibb woodford">
-    <div class="sec-head"><h2>Pumps, vents &amp; gas tubing</h2><small>Hours in Mountain Time</small></div>
+    <div class="sec-head"><h2>Pumps, vents &amp; gas tubing</h2><small>From each maker's own site · checked Nov 2026 · hours MT</small></div>
     <div class="x"><table class="t cards">
       <thead><tr><th>Company</th><th>Phone</th><th>Notes · hours MT</th></tr></thead>
       <tbody>
         <tr><td><b>Zoeller</b> pumps</td><td><span class="pn">1-800-928-7867</span></td><td class="sub">Sump, sewage, grinder</td></tr>
-        <tr><td><b>Liberty Pumps</b></td><td><span class="pn">1-800-543-2550</span></td><td class="sub">M–F 6a–3p</td></tr>
+        <tr><td><b>Liberty Pumps</b></td><td><span class="pn">1-800-543-2550</span></td><td class="sub">Sump, sewage, grinder</td></tr>
         <tr><td><b>Studor</b> AAVs (IPS)</td><td><span class="pn">1-800-888-8312</span></td><td class="sub">IPS Corporation main line</td></tr>
         <tr><td><b>Sloan</b> flush valves</td><td><span class="pn">1-888-756-2614</span><div class="sub">Customer care: <span class="pn">1-800-982-5839</span></div></td><td class="sub">Top is tech support. Care M–F 6a–4p</td></tr>
-        <tr><td><b>Fluidmaster</b></td><td><span class="pn">1-800-631-2011</span></td><td class="sub">Or techsupport@fluidmaster.com, or chat on their site. M–F 6:30a–6p</td></tr>
+        <tr><td><b>Fluidmaster</b></td><td><span class="pn">1-800-631-2011</span></td><td class="sub">Or techsupport@fluidmaster.com, or chat on their site</td></tr>
         <tr><td><b>OmegaFlex</b> TracPipe</td><td><span class="pn">1-800-355-1039</span><div class="sub">Main: <span class="pn">610-524-7272</span></div></td><td class="sub">CSST installs and bonding questions</td></tr>
         <tr><td><b>Woodford</b></td><td><span class="pn">1-800-621-6032</span></td><td class="sub">Freezeless wall hydrants and yard hydrants</td></tr>
       </tbody></table></div>
@@ -4802,7 +4802,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
       </tbody></table></div>
     <p class="note">Found something wrong? <b>Settings → About</b> has how to reach us.</p>
   </section>
-  <section data-sec="code" data-kw="disclaimer disclaimers terms of use liability warranty as is risk safety responsibility not legal advice not professional advice calculators estimates proof photos reports records data loss backup privacy trademarks brands weather third party links">
+  <section data-sec="code" data-low="1" data-kw="disclaimer disclaimers terms of use liability warranty as is risk safety responsibility not legal advice not professional advice calculators estimates proof photos reports records data loss backup privacy trademarks brands weather third party links">
     <div class="sec-head"><h2>Disclaimers &amp; terms of use</h2><small>Read once · using the book means you agree</small></div>
     <div class="x"><table class="t wrap"><tbody>
       <tr><th>A field aid, not the code</th><td>This book sums up codes, standards and manufacturer instructions in plain words to help you study and work. It can be incomplete, out of date or wrong for your job. The adopted code, your city's amendments and inspector, the approved plans, the manufacturer's instructions and your employer's rules always win. Check them before you rely on anything here.</td></tr>
@@ -5617,11 +5617,10 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><th>Be the next hand</th><td>Watch the work, not your phone. Have the next fitting, the glue or the light ready before you're asked. <span class="badge why">WHY</span> Anticipating shows you get the job, not just the task.</td></tr>
         <tr><th>Write the why</th><td>Pocket notebook: the answer, then the why. Bring two questions a week. School and field disagree? Ask which rule they're following. <span class="badge why">WHY</span> The why solves the job you haven't seen yet.</td></tr>
         <tr><th>Take the correction</th><td>"Got it," fix it, don't argue on site. Every few months ask your foreman: "What should I work on?"</td></tr>
-        <tr><th>Own it now</th><td>Bad joint? Say so and redo it. A leak the inspector finds costs the shop far more than your pride. <span class="badge why">WHY</span> Owning small mistakes is how you get trusted with big work.</td></tr>
+        <tr><th>Own it now</th><td>Bad joint, or something you broke? Say so right away and fix it. A leak the inspector finds costs the shop far more than your pride. <span class="badge why">WHY</span> Owning small mistakes is how you get trusted with big work.</td></tr>
         <tr><th>Borrowed it 3 times?</th><td>Then it belongs in your bag.</td></tr>
               <tr><th>Show up</th><td>On time, tools and material ready.</td></tr>
         <tr><th>Hands off</th><td>Other trades' tools and materials.</td></tr>
-        <tr><th>Own it</th><td>Report damage you cause right away.</td></tr>
         <tr><th>Clean up</th><td>Haul your trash; leave it cleaner.</td></tr>
         <tr><th>Coordinate</th><td>Talk to HVAC and electrical early about joist bays.</td></tr>
         <tr><th>No blame</th><td>Never knock another trade in front of the builder or owner.</td></tr>
@@ -5629,19 +5628,20 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
       </tbody></table></div>
     <p class="note">From journeymen on Heating Help, Mike Holt's forum and a 2025 PHCC apprentice feature.</p>
   </section>
-  <section data-sec="start" data-kw="about this book contact author who made built by deklan patrick kelley phone email changelog update version feedback report a mistake wrong number">
+  <section data-sec="start" data-low="1" data-kw="about this book contact author who made built by deklan patrick kelley phone email changelog update version feedback report a mistake wrong number">
     <div class="sec-head"><h2>What's new</h2><small>Newest first · fixes are listed too</small></div>
     <div class="x"><table class="t">
       <tbody>
+        <tr><th>Nov 28, 2026 · Easier to find, cleaner, checked</th><td><b>Search:</b> "topout", "top out" and "top-out" all find the same cards. So do "four way" and "4-way". "Earthquake" finds the seismic rules, short words like <b>PI</b> match only the word, "new job" opens My jobs, and What's new sinks to the bottom. <b>Stars:</b> the ☆ on cards is now <b>Starred</b> (it was "Pinned"), so it doesn't get mixed up with 📌 job pins or 📍 plan pins, and proof photos have their own 🛡 mark. <b>Plans:</b> a PDF in a job opens straight to full screen, and <b>File info</b> has its note, save and delete. <b>Fixes:</b> sewer hookup wording matches Utah law (within 300 ft of the property line, where the sewer is accessible). The two Utah amendment cards point to each other, with IPC first. Bigger tap targets, the Fall box says inches, a tiny answer reads "less than 1/8" instead of 0", and continuing-ed (CE) is spelled out on the license banner. <b>Checked:</b> pump, AAV, flush valve, gas tubing and hydrant tech lines against each maker's site, plus the trap-arm, fixture-unit, pipe-support and vent-size rules against ICC text. A duplicate dishwasher row is gone.</td></tr>
         <tr><th>Nov 28, 2026 · New in Learn</th><td><b>Field math drills</b> (Learn → Study): fresh offset, fall, tape-math and cut-length problems, checked to 1/16", with the steps when you miss. <b>2021 IPC vs 2024 IPC</b> (Inspect → Which code): four more changes from ICC's own summaries (tracer wire on plastic sewer, 2 gpm showerheads, expansive soil, commercial restrooms) and how to spot changed sections in the 2024 book. <b>Reading plans</b> (Calc → Plans → Plan abbreviations): more letters (TYP, UNO, NIC, VIF, SS/SD on site plans), letters that mean two things, and how sheet numbers like P-101 work. <b>Where Utah water goes</b> (Learn → How it works → From the main to the sewer): Saratoga Springs' water sources and where its sewage is treated. New drawings on <b>Air gap vs air break</b>, <b>Why fittings face one way</b> and <b>How a backwater valve works</b>.</td></tr>
         <tr><th>Nov 28, 2026 · Mark up: fix any mark, more tools</th><td><b>Mark up</b> on a job photo: <b>✥ Move</b> picks up any mark you already drew. Drag it, tap a color or thickness to change it, or <b>Delete mark</b>. <b>Undo ↶</b> and the new <b>Redo ↷</b> step through every change. New marks: <b>Line</b>, <b>Box</b> and <b>Dim</b> (a dimension line with arrows on both ends and an optional label like 8"). Pick <b>Thin, Medium or Thick</b>, and four more colors: orange, green, black and white (black marks get a white edge so they show on dark spots). <b>Photos</b> now zoom in up to 16× (it stopped near 8×), so you can get right up on a gauge or a label. Photos are saved the same size as before.</td></tr>
         <tr><th>Nov 28, 2026 · Wrong info fixed, saved jobs safer</th><td><b>Fixes (from a full review):</b> Utah replaces the IRC energy chapter, so the hot-water insulation and recirculation rows are now marked as model IECC, not Utah house code (Utah Code 15A-3-203). Through-roof vents on a house: Utah's 12" IPC amendment reaches the IRC too (15A-3-201(2)); confirm with your inspector. Utah adds an air test for plastic DWV (15A-3-204). Fixed AAV, irrigation backflow, MTECH journeyman test, county code editions, a trench flashcard and the NOx date. <b>Field math:</b> the laser rod start box reads feet, Average accepts minus numbers and ranges like 62-58, and <b>5 1/2'</b> reads as 5½ ft. <b>Plans:</b> a plan that wouldn't reopen on iPhone now re-reads itself and opens. Measuring no longer pops the calibration panel open. <b>Saved jobs:</b> two windows open at once can't wipe each other (an idle one refreshes itself; if both are mid-edit you get a warning), typing saves the moment the app closes, merging a backup keeps pins, scales and checklist ticks, jobs that can't be read are set aside instead of overwritten, and a restore that doesn't fit tells you and changes nothing.</td></tr>
         <tr><th>Nov 26, 2026 · Plans: pipe runs and pins</th><td><b>New in the plan viewer:</b> Measure → <b>Pipe run</b>: tap the start, each turn and the end of a pipe, and the length adds up as you go, with a rounded-up footage for your take-off (Undo point and Clear). <b>📍 Pins</b>: tap a spot on a sheet and type a note ("stub-out 8 in left of center"); pins stay on the plan, save on the phone with the PDF, work with no signal and go in backups. Tap a pin to change or delete it (with Undo). <b>Fix:</b> the sheet no longer jumps down while you tap.</td></tr>
-        <tr><th>Nov 26, 2026 · Photos stop going blank</th><td><b>Fix:</b> after the app sat in the background, iPhone could drop the app's link to its photo storage, and every photo on a job went blank (adding one said "out of space"). The app now reconnects on its own and tries again. <b>Fix:</b> adding photos, proof cards and splashes used to leave drawing memory behind (about 24 MB per 12 photos), and past iPhone's limit new pictures and markup drew blank until the app was closed. That memory is now given back right away.</td></tr>
       </tbody></table></div>
-    <details class="more" id="news-older"><summary>Older changes (41)</summary>
+    <details class="more" id="news-older"><summary>Older changes (42)</summary>
     <div class="x"><table class="t">
       <tbody>
+        <tr><th>Nov 26, 2026 · Photos stop going blank</th><td><b>Fix:</b> after the app sat in the background, iPhone could drop the app's link to its photo storage, and every photo on a job went blank (adding one said "out of space"). The app now reconnects on its own and tries again. <b>Fix:</b> adding photos, proof cards and splashes used to leave drawing memory behind (about 24 MB per 12 photos), and past iPhone's limit new pictures and markup drew blank until the app was closed. That memory is now given back right away.</td></tr>
         <tr><th>Nov 26, 2026 · Wrong answers fixed + 2 new cards</th><td><b>Fixes (from a full review):</b> feet boxes now read fractions as feet: <b>45 1/2</b> in the gas sizer is 45½ ft (it was read as inches and sized the line one size small), and the same in Slope &amp; fall, Pressure vs. height, Water in the pipe, Expansion and Ejector. The unit converter reads 1/2, 3 1/2 and 5'6 right. Saved take-offs go into Offset exact (1 23/32, not rounded). Slopes say when they're rounded ("about ¼, a bit under"). The DFU counter on the IRC counts a bar sink 1 and a floor drain 0. Saratoga Springs water is 8.3 gpg (city figure), not 5.6. <b>New:</b> Build → Water supply → <b>House fire sprinklers</b> (not required in Utah houses; the rules when one's there) and Learn → Glossary → <b>Jobsite Spanish</b> (draft). Recirculation now lists every hot pipe that needs R-3.</td></tr>
         <tr><th>Nov 26, 2026 · Steadier screen</th><td><b>Mark up:</b> a finger just off the photo, or a quick double tap on a tool, no longer zooms the whole screen, and the screen isn't nudged as Mark up opens. <b>Bottom bar:</b> when iPhone draws the home-screen app short after the keyboard, the bar now changes size once instead of flipping back and forth, and the app re-measures the screen fewer times (less flicker). <b>New:</b> Settings → About → <b>Screen log</b>. After a flicker or a bar glitch, tap it and screenshot it so the fix can be aimed right.</td></tr>
         <tr><th>Nov 26, 2026 · Phone numbers checked</th><td>Checked the Emergency numbers and the faucet and water heater tech lines against each agency's or maker's own site. Every number was right. <b>Fixed:</b> Hansgrohe is open Mon–Thu 7a–4p and closed Fridays (we had M–F 7a–3p). <b>Taken out</b> because no official source confirms them: the wage-claim office hours, Bradford White's "24/7", and InSinkErator's weekend hours. Rinnai's pro line is confirmed, but Rinnai posts no hours for it.</td></tr>
@@ -6415,15 +6415,15 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
       </tbody></table></div>
     <p class="note">Chapter and appendix titles from ICC's 2021 IPC contents · checked Nov 2026. Tip for a code test: tab the chapters, and know that tests live in chapter 3, not with the systems they test.</p>
   </section>
-  <section data-sec="study" data-topic="Code books" data-kw="fact file utah amendments 15a-3-205 irc lav clearance shutoff fixture rp dc pvb platform sewer 300 feet pan drain t&amp;p 180">
-    <div class="sec-head"><h2>Utah's IRC amendments</h2><small>Fact file · Utah Code 15A-3-205</small></div>
-    <div class="x"><table class="t"><tbody id="fact-ut"></tbody></table></div>
-    <p class="note">These change the 2021 IRC for houses in Utah. When the model code and Utah disagree, Utah wins.</p>
-  </section>
   <section data-sec="study" data-topic="Code books" data-kw="fact file utah ipc amendments 15a-3-303 15a-3-305 15a-3-306 15a-3-309 15a-3-310 commercial ipc air test plastic 6 psi backflow assembly height platform rp pvb avb critical level hose bibb frost proof stop and waste deep seal trap wall vent 12 inches pan drain strap">
     <div class="sec-head"><h2>Utah's IPC amendments</h2><small>Fact file · Utah Code 15A-3 Part 3</small></div>
     <div class="x"><table class="t"><tbody id="fact-utipc"></tbody></table></div>
-    <p class="note">These change the IPC Utah adopts, for buildings outside the IRC (and the IPC rules you study). Utah updates them for each new edition, so a section number may not line up exactly with a 2021 book: search the topic. Text as of the 2026 session · checked Nov 2026.</p>
+    <p class="note">These change the IPC Utah adopts: for buildings outside the IRC, for the IPC rules you study, and, under Utah Code 15A-3-201(2), for the matching IRC section on a house. Utah updates them for each new edition, so a section number may not line up exactly with a 2021 book: search the topic. Text as of the 2026 session · checked Nov 2026.</p>
+  </section>
+  <section data-sec="study" data-topic="Code books" data-kw="fact file utah amendments 15a-3-205 irc lav clearance shutoff fixture rp dc pvb platform sewer 300 feet pan drain t&amp;p 180">
+    <div class="sec-head"><h2>Utah's IRC amendments</h2><small>Fact file · Utah Code 15A-3-205</small></div>
+    <div class="x"><table class="t"><tbody id="fact-ut"></tbody></table></div>
+    <p class="note">These change the 2021 IRC for houses in Utah. When the model code and Utah disagree, Utah wins. Utah's IPC amendments (the card above) also change the matching IRC section on a house (Utah Code 15A-3-201(2)), so a rule can show up in both lists. Text as of the 2026 session · checked Nov 2026.</p>
   </section>
   <section data-sec="study" data-topic="Fact files" data-kw="fact file drains vents cleanouts ejector sump stack flow hydraulic jump">
     <div class="sec-head"><h2>Drains, vents &amp; cleanouts</h2><small>Fact file</small></div>
@@ -7197,7 +7197,7 @@ const FACTS = [
   ["test","Final test","Peppermint (2 oz oil plus 10 qt hot water, vents capped) or smoke held at 1\" w.c. Nobody should smell it at a fixture.","egT"],
   ["test","Gas gauge","Gauge range no more than 5× the test pressure, so a small drop shows. Hold at least 10 min.","wagas"],
   ["test","Unpressed joints","ProPress Smart Connect: an unpressed fitting leaks during a 15–85 psi water or ½–45 psi air test, so you find it before the inspector does.","viega"],
-  ["ut","Sewer hookup","A house within 300 ft of a public sewer must connect to it; otherwise an approved private system (R317).","ut205"],
+  ["ut","Sewer hookup","Connect to the public sewer where it's accessible and within 300 ft of the property line; otherwise an approved private system (R317-4). Utah's IRC P2602.1.","ut205"],
   ["ut","Fixture shutoffs","Every fixture and appliance supply gets its own shutoff, except tubs and showers. None needed where the fixture has a wall-mount valve (Utah's IRC P2903.9.3).","ut205"],
   ["ut","Lav clearance","Lavatory: 12\" from its centerline to a side wall, and 24\" wide by 21\" deep clear in front.","ut205"],
   ["ut","Testing","Backflow assemblies: tested at install, after repair or relocation, and every year. Nothing more than 5 ft above the floor without a permanent platform.","ut205"],
@@ -7346,7 +7346,7 @@ const GROUPS = {
   contacts:[["emergency","Call"],["techlines","Tech lines"],["houses","Supply houses"]],
   site:    [["wxnow","Weather"],["safety","Safety"],["power","Electrical"]],
   learn:   [["start","Start here"],["how","How it works"],["study","Study"],["words","Glossary"],["tools","Tools"],["career","License"]],
-  mine:    [["jobs","Jobs"],["pins","Pinned"],["notes","Card notes"],["tape","Tape"],["shop","My shop"]]
+  mine:    [["jobs","Jobs"],["pins","Starred"],["notes","Card notes"],["tape","Tape"],["shop","My shop"]]
 };
 const GNAME = {home:"Home",calc:"Calc",rough:"Build",mech:"Service",trim:"Trim",inspect:"Inspect",contacts:"Contacts",site:"Jobsite",learn:"Learn",mine:"Mine"};
 let MORE_G = ["inspect","contacts","site","learn","mine"];   /* phones: these live behind More (Settings → Tabs can change it) */
@@ -7401,7 +7401,7 @@ const FPS = (() => { const raw = window.requestAnimationFrame.bind(window), rawX
     get cap(){ return cap; }, raw}; })();   /* raw: the uncapped frame, for drawing that follows your finger (markup) */
 { const s = store.get("jpb-nav", null);
   if (PREFS.start === "last" || !GROUPS[PREFS.start]) PREFS.start = "home";   /* "Where I left off" is gone: page memory is off */
-  if (GROUPS[PREFS.start]) nav = {group: PREFS.start, sub: PREFS.start === "mine" ? "pins" : GROUPS[PREFS.start][0][0]};   /* the "★ Pinned" choice opens Pinned, not Jobs */
+  if (GROUPS[PREFS.start]) nav = {group: PREFS.start, sub: PREFS.start === "mine" ? "pins" : GROUPS[PREFS.start][0][0]};   /* the "★ Starred" choice opens Starred, not Jobs */
   else if (s && GROUPS[s.group] && GROUPS[s.group].some(([k]) => k === s.sub)) nav = s; }
 /* no page memory: a tab always opens on its first page, at the top (Back still steps back through where you went) */
 const lastSub = g => GROUPS[g][0][0];
@@ -7420,7 +7420,7 @@ const FR = {"½":" 1/2","¼":" 1/4","¾":" 3/4","⅛":" 1/8","⅜":" 3/8","⅝":
 const norm = s => " " + s.toLowerCase().replace(/¹⁄₁₆/g, " 1/16").replace(/[½¼¾⅛⅜⅝⅞⅙⅓]/g, c => FR[c]).replace(/×/g, "x")
   .replace(/[‑–—−]/g, "-").replace(/[″”“]/g, '"').replace(/[’′]/g, "'").replace(/(\d)-(\d+\/\d+)/g, "$1 $2")
   .replace(/(^|[^\d.])(\d*)\.(5|25|75|125|375|625|875)(?![\d.])/g, (m, a, w, f) => a + (w && w !== "0" ? w + " " : " ") + {5:"1/2",25:"1/4",75:"3/4",125:"1/8",375:"3/8",625:"5/8",875:"7/8"}[f])
-  .replace(/\s+/g, " ");
+  .replace(/\s+/g, " ").replace(/(^|[^a-z])top ?out(?![a-z])/g, "$1top-out").replace(/(^|[^a-z0-9])(?:four|4) ?way(?![a-z])/g, (m, p) => p + "4-way");   /* "topout", "top out" and "top-out" all find each other; so do "four way" and "4-way" */
 const words = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let s = "", n; while ((n = w.nextNode())) if (!(n.parentElement && n.parentElement.closest("#jb-body"))) s += " " + n.nodeValue; return s; };   /* your jobs are matched on their own, above the cards */
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /* calculator tables (inputs and answers) never get filtered by a search: hiding a fixture row would break the count */
@@ -7467,7 +7467,7 @@ function apply(){
   document.body.classList.toggle("mixed", nav.group === "mine");
   press(subRow, b => b.dataset.sub === nav.sub);
   const toks = norm(term).trim().split(" ").filter(Boolean).filter((t, i, a) => !STOP.has(t) || a.every(x => STOP.has(x))).map(stem);
-  const res = toks.map(t => new RegExp("(?:^|[^a-z0-9.])(?:" + alts(t).map(x => x !== t && x.length <= 3 ? reEsc(x) + "(?![a-z])" : reEsc(x)).join("|") + ")"));
+  const res = toks.map(t => new RegExp("(?:^|[^a-z0-9.])(?:" + alts(t).map(x => (x !== t && x.length <= 3) || (x === t && /^[a-z]{1,2}$/.test(x)) ? reEsc(x) + "(?![a-z])" : reEsc(x)).join("|") + ")"));   /* PI, CO, WC: whole words */
   if (term !== sLast){ sLast = term; sGroup = ""; sAll = false; }
   const phrase = toks.length > 1 ? " " + toks.join(" ") : "";   /* the words side by side, as typed */
   const has = (txt, list) => list.every(r => r.test(txt));
@@ -7500,6 +7500,7 @@ function apply(){
       const n = t => res.filter(r => r.test(t)).length;
       let sc = 4*n(h2) + 3*n(title) + 2*n(labels) + (res.length - rem.length);
       if (phrase){ if (h2.includes(phrase)) sc += 10; else if (title.includes(phrase)) sc += 6; if (labels.includes(phrase)) sc += 6; }
+      if (sec.dataset.low && rem.length) sc -= 1000;   /* What's new, terms: last, unless you searched their name */
       hits.push([sec, sc]); }
   } }
   /* best match first; the book's own order breaks ties */
@@ -7572,7 +7573,7 @@ function fuzzyFix(t){
 }
 const SYN = [["prv","pressure reducing","reducing valve"],["t&p","tp","relief valve","temperature and pressure"],["wh","water heater"],["dfu","drainage fixture unit"],["wsfu","water supply fixture unit","supply demand"],
   ["aav","air admittance"],["csst","corrugated stainless"],["sillcock","hose bibb","hose bib","spigot"],["wc","water closet","toilet"],["lav","lavatory"],["co","cleanout"],["rpz","reduced pressure"],["dcva","double check"],
-  ["pvb","pressure vacuum breaker"],["fip","female"],["mip","male"],["npt","pipe thread"],["tankless","on demand","on-demand"],["ejector","sewage pump"],["san tee","sanitary tee"],["hammer","arrester","arrestor"],["recirc","recirculation"],["dw","dishwasher"],["gfci","gfi","ground fault"],["garbage","disposal","disposer"],["generator","genny"],["extension cord","drop cord","cord"],["breaker","circuit breaker"],["flue","vent","exhaust"],["galv","galvanized"],["light","pilot","ignite","ignition"],["smell","sniff","odor"]];
+  ["pvb","pressure vacuum breaker"],["fip","female"],["mip","male"],["npt","pipe thread"],["tankless","on demand","on-demand"],["ejector","sewage pump"],["san tee","sanitary tee"],["hammer","arrester","arrestor"],["recirc","recirculation"],["dw","dishwasher"],["gfci","gfi","ground fault"],["garbage","disposal","disposer"],["generator","genny"],["extension cord","drop cord","cord"],["breaker","circuit breaker"],["flue","vent","exhaust"],["galv","galvanized"],["light","pilot","ignite","ignition"],["smell","sniff","odor"],["earthquake","seismic","quake"]];
 function alts(t){
   const out = [t];
   if (/^\d{2,3}$/.test(t)){ out.push("e" + t); if (/^0/.test(t)) out.push("e" + t.replace(/^0+/, "")); }
@@ -7757,13 +7758,13 @@ let PINS = new Set((a => Array.isArray(a) ? a.map(x => PID_MOVED[x] || x) : [])(
 store.set("jpb-pins", [...PINS]);
 function pinNote(){
   const n = SECTIONS.filter(s => s.dataset.pin === "1").length;
-  $("pins-note").innerHTML = n ? `<b>${n}</b> pinned. Tap a filled <b>★</b> to unpin. Pins are saved on this device.` : `Tap the <b>☆</b> on any card's header to pin it here${PREFS.stars ? "" : " (turn card stars on in Settings → Behavior first)"}. Good for the cards you open every day: the offset calculator, your rough-in heights, a tech line.`;
+  $("pins-note").innerHTML = n ? `<b>${n}</b> starred. Tap a filled <b>★</b> to unstar. Stars are saved on this device.` : `Tap the <b>☆</b> on any card's header to star it and keep it here${PREFS.stars ? "" : " (turn card stars on in Settings → Behavior first)"}. Good for the cards you open every day: the offset calculator, your rough-in heights, a tech line.`;
 }
 SECTIONS.forEach(sec => {
   if (["pins","notes","tape","shop"].includes(sec.dataset.sec) || sec.id === "home-card") return;
   const id = sec.dataset.sec + ":" + slug(sec.querySelector("h2").textContent), head = sec.querySelector(".sec-head"), t = esc(sec.querySelector("h2").textContent);
   sec.dataset.pid = id; if (PINS.has(id)) sec.dataset.pin = "1";
-  head.insertAdjacentHTML("beforeend", `<button type="button" class="pin" aria-pressed="${PINS.has(id)}" aria-label="Pin ${t} to Mine">${PINS.has(id) ? "★" : "☆"}</button><button type="button" class="cmenu" aria-haspopup="menu" aria-label="${t}: link, share, print">⋯</button>`);
+  head.insertAdjacentHTML("beforeend", `<button type="button" class="pin" aria-pressed="${PINS.has(id)}" aria-label="Star ${t} (saves it to Mine → Starred)">${PINS.has(id) ? "★" : "☆"}</button><button type="button" class="cmenu" aria-haspopup="menu" aria-label="${t}: link, share, print">⋯</button>`);
 });
 SECTIONS.forEach(sec => { if (sec.dataset.pid) sec.querySelector(".sec-head").insertAdjacentHTML("beforeend", `<button type="button" class="where-go" aria-label="Open ${esc(sec.dataset.where)}">${esc(sec.dataset.where)} ›</button>`); });
 document.addEventListener("click", e => { const b = e.target.closest(".where-go"); if (b) jumpToSec(b.closest("section")); });
@@ -7773,8 +7774,8 @@ document.addEventListener("click", e => {
   on ? PINS.add(id) : PINS.delete(id); store.set("jpb-pins", [...PINS]);
   sec.dataset.pin = on ? "1" : ""; b.textContent = on ? "★" : "☆"; b.setAttribute("aria-pressed", String(on));
   pinNote(); if (nav.group === "mine") apply(); if (window.homeDraw) homeDraw();
-  say(on ? "Pinned to Mine" : "Unpinned");
-  if (typeof toast === "function") toast(on ? "Pinned. Find it under <b>★ Mine</b>." : "Unpinned.", 1800);
+  say(on ? "Starred: saved to Mine" : "Unstarred");
+  if (typeof toast === "function") toast(on ? "Starred. Find it under <b>Mine → ★ Starred</b>." : "Unstarred.", 1800);
 });
 pinNote();
 
@@ -8689,6 +8690,7 @@ function parseLen(tok){ /* inches; a plain number is inches */
 function fmtFtIn(x){
   if (!isFinite(x)) return "—";
   const D = fracD(), neg = x < 0, t16 = Math.round(Math.abs(x)*D), ft = Math.floor(t16/(12*D)), r16 = t16 - ft*12*D;
+  if (!t16 && Math.abs(x) >= 0.001) return "less than 1/" + D + '"';   /* something, but too small to show at this rounding: never a plain 0" */
   const inch = Math.floor(r16/D); let n = r16 % D, d = D; while (n && n % 2 === 0){ n /= 2; d /= 2; }
   const ins = (inch || !n ? inch : "") + (n ? (inch ? " " : "") + n + "/" + d : "") + '"';
   return (neg && t16 ? "−" : "") + (ft ? ft + "' " : "") + ins;
@@ -11114,7 +11116,7 @@ function homeDraw(){
   const recentCards = RECENT.cards.map(p => SECTIONS.find(x => x.dataset.pid === p)).filter(Boolean);
   const now = new Date(), due = new Date(now.getFullYear(), 10, 30), days = Math.ceil((due - now) / 864e5);
   const renew = now.getFullYear() % 2 === 0 && now.getMonth() >= 8 && days >= 0   /* plumbing licenses expire Nov 30 of even years */
-    ? `<button type="button" class="renew-line" data-hg="learn|career|Path to a license|renew-row"><b>License renewal due Nov 30</b> · ${days ? days + (days === 1 ? " day" : " days") + " left" : "today"} · 12 CE hr, 8 core ›</button>` : "";
+    ? `<button type="button" class="renew-line" data-hg="learn|career|Path to a license|renew-row"><b>License renewal due Nov 30</b> · ${days ? days + (days === 1 ? " day" : " days") + " left" : "today"} · 12 continuing-ed (CE) hours, 8 of them core ›</button>` : "";
   $("home-body").innerHTML = `<p class="off-badge ${off.cls}">${off.t}</p>${renew}
     ${(() => { try { return window.jobsToday ? jobsToday() : ""; } catch(e){ return ""; } })()}
     <div class="home-go">
@@ -11123,7 +11125,7 @@ function homeDraw(){
     </div>
     ${(() => { try { return window.jobsHome ? jobsHome() : ""; } catch(e){ return ""; } })()}
     ${TAPE.length ? `<p class="card-h">Last on the tape <button type="button" class="linkish" data-hg="mine|tape">All</button></p><pre class="tape-last">${esc(TAPE[0].text.split("\n").slice(0, 4).join("\n"))}</pre>` : ""}
-    ${pins.length ? `<p class="card-h">Pinned</p><div class="chips home-chips">${pins.map(s => `<button type="button" data-see="${s.dataset.pid}">★ ${esc(s.querySelector("h2").textContent)}</button>`).join("")}</div>` : ""}
+    ${pins.length ? `<p class="card-h">Starred</p><div class="chips home-chips">${pins.map(s => `<button type="button" data-see="${s.dataset.pid}">★ ${esc(s.querySelector("h2").textContent)}</button>`).join("")}</div>` : ""}
     ${places.length || RECENT.qs.length || recentCards.length ? `<p class="card-h">Recent</p><div class="chips home-chips">${recentCards.map(s => `<button type="button" data-see="${s.dataset.pid}">${esc(s.querySelector("h2").textContent)}</button>`).join("")}${places.map(([g, s]) => `<button type="button" data-hg="${g}|${s}">${GNAME[g]} › ${esc(sub(g, s)[1])}</button>`).join("")}${RECENT.qs.map(q => `<button type="button" data-hq="${esc(q)}">🔍 ${esc(q)}</button>`).join("")}</div>` : ""}`;
   bindPn($("home-body"));
   homeGoPick();
@@ -11983,7 +11985,7 @@ window.wxRender = WX.render;
 </script>
 <script>
 /* offline app: save the book on this device (GitHub Pages / home-screen install) */
-var BUILD = "handbook-2026-11-28c";
+var BUILD = "handbook-2026-11-28d";
 /* My jobs lives in jobs.js, loaded under this build's number so a phone never pairs a new book with an old tracker;
    sw.js saves the same name for offline. */
 (function(){ var s = document.createElement("script"); s.src = "jobs.js?v=" + encodeURIComponent(BUILD);
