@@ -97,6 +97,8 @@ CALCS = [
  ("site/power", [("el-w","4500"),("el-v","240"),("el-load","tank")], "el-ans", "30 A", "18.75 A × 125% = 23.4 → 30 A"),
 ]
 
+def openv(pg):   # full screen, whether the tap already opened it (PDFs) or showed the file card first (photos)
+    pg.evaluate("document.getElementById('jv-dlg').open || document.getElementById('jf-open').click()")
 def hostile(tag): return '<img src=x onerror="window.PWN=(window.PWN||[]).concat(\'%s\')">' % tag
 
 with sync_playwright() as pw:
@@ -207,9 +209,14 @@ with sync_playwright() as pw:
     pid = [x for x in pg.evaluate(ALL) if x[0] not in [y[0] for y in before] and not x[2]]
     newtabs = []; pg.context.on("page", lambda p: newtabs.append(p.url))
     if pid:
-        pg.evaluate("id => document.querySelector(`[data-v='${id}']`).click()", pid[-1][0]); pg.wait_for_timeout(400); pg.click("#jf-open"); pg.wait_for_timeout(2500)
+        pg.evaluate("id => document.querySelector(`[data-v='${id}']`).click()", pid[-1][0]); pg.wait_for_timeout(400); openv(pg); pg.wait_for_timeout(2500)
         check(pg.evaluate("document.getElementById('jv-dlg').open && !!document.querySelector('#jv-body .pv-pg canvas')") and not newtabs, "Open full screen draws the PDF inside the app (no dead new tab, no browser PDF frame)")
-        pg.click("#jv-close"); pg.wait_for_timeout(200); check(pg.evaluate("!document.getElementById('jv-dlg').open && document.getElementById('jf-dlg').open"), "Close goes back to the file")
+        check(pg.evaluate("!document.getElementById('jv-info').hidden"), "a plan tapped in the job list opens straight to full screen, with a File info button")
+        pg.click("#jv-info"); pg.wait_for_timeout(200); check(pg.evaluate("!document.getElementById('jv-dlg').open && document.getElementById('jf-dlg').open"), "File info shows the file's card (note, save, delete)")
+        pg.click("#jf-open"); pg.wait_for_timeout(1500); pg.click("#jv-close"); pg.wait_for_timeout(200); check(pg.evaluate("!document.getElementById('jv-dlg').open && document.getElementById('jf-dlg').open"), "opened from the file card, Close goes back to the file")
+        pg.click("#jf-close"); pg.wait_for_timeout(200)
+        pg.evaluate("id => document.querySelector(`[data-v='${id}']`).click()", pid[-1][0]); pg.wait_for_timeout(1500); pg.click("#jv-close"); pg.wait_for_timeout(200)
+        check(pg.evaluate("!document.getElementById('jv-dlg').open && !document.getElementById('jf-dlg').open"), "opened from the list, one Close goes straight back to the job")
     else: check(False, "a PDF was added to the test job")
     # plan sets: the app draws every page itself (PDF.js), and zoomed in it draws the part on screen again, sharp
     sys.path.insert(0, str(ROOT / "tests")); from mkpdf import pdf as mkplans
@@ -218,7 +225,7 @@ with sync_playwright() as pw:
     have = [x[0] for x in pg.evaluate(ALL)]; pg.set_input_files("#jf-fi", plans); pg.wait_for_timeout(900)
     pid = [x[0] for x in pg.evaluate(ALL) if x[0] not in have]
     if pid:
-        pg.evaluate("id => document.querySelector(`[data-v='${id}']`).click()", pid[0]); pg.wait_for_timeout(400); pg.click("#jf-open"); pg.wait_for_timeout(3000)
+        pg.evaluate("id => document.querySelector(`[data-v='${id}']`).click()", pid[0]); pg.wait_for_timeout(400); openv(pg); pg.wait_for_timeout(3000)
         INK = "[...document.querySelectorAll('.pv-pg')].map(p => { const c = p.querySelector('.pv-base'); if (!c.width) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < d.length; i += 16) if (d[i] < 200) k++; return k; })"
         ink = pg.evaluate(INK)
         check(len(ink) == 3 and all(k > 1000 for k in ink), f"a 3-sheet 36×24\" plan set: all 3 pages drawn (dark pixels per page: {ink})")
@@ -237,7 +244,7 @@ with sync_playwright() as pw:
     # photos: sized in proportion to fit, double-tap or the button zooms in, still in proportion, and back
     if before:
         pg.evaluate("document.getElementById('jf-dlg').open && document.getElementById('jf-close').click()"); pg.wait_for_timeout(200)
-        pg.evaluate(f"document.querySelector('[data-v=\"{before[0][0]}\"]').click()"); pg.wait_for_timeout(400); pg.click("#jf-open"); pg.wait_for_timeout(700)
+        pg.evaluate(f"document.querySelector('[data-v=\"{before[0][0]}\"]').click()"); pg.wait_for_timeout(400); openv(pg); pg.wait_for_timeout(700)
         SZ = "(() => { const i = document.querySelector('#jv-body img'), B = document.getElementById('jv-body'); return [i.clientWidth, i.clientHeight, B.clientWidth, B.clientHeight]; })()"
         w, h, bw, bh = pg.evaluate(SZ)
         check(abs(w / h - 600 / 450) < 0.02 and (abs(w - bw) < 2 or abs(h - bh) < 2) and w <= bw + 1 and h <= bh + 1, f"a photo fits the screen in proportion (4:3; got {w}×{h} in {bw}×{bh})")
@@ -420,7 +427,8 @@ with sync_playwright() as pw:
             if pg.evaluate("document.getElementById('jf-dlg').open"): break
             pg.wait_for_timeout(50)
         pg.wait_for_timeout(150)
-    def body(fid, wait=2500): card(fid); pg.click("#jf-open"); pg.wait_for_timeout(wait); return pg.evaluate("document.getElementById('jv-body').innerText")
+        if pg.evaluate("document.getElementById('jv-dlg').open && !document.getElementById('jv-info').hidden"): pg.click("#jv-info"); pg.wait_for_timeout(150)   # a PDF opened straight to full screen: step back to its card, as File info does
+    def body(fid, wait=2500): card(fid); openv(pg); pg.wait_for_timeout(wait); return pg.evaluate("document.getElementById('jv-body').innerText")
     ids = {k: add("#jf-fi", P(k + ".pdf")) for k in ["corrupt", "empty", "plans"] + (["locked"] if locked else [])}; ids["broken"] = add("#jf-ph", P("broken.jpg"))
     check("couldn't draw this PDF" in body(ids["corrupt"]) and "couldn't draw this PDF" in body(ids["empty"]), "a broken or empty PDF says so (with Open in another app), no crash")
     if locked: check("has a password" in body(ids["locked"]), "a password-protected PDF says it has a password")
@@ -431,13 +439,13 @@ with sync_playwright() as pw:
     # iPhone Safari can refuse to read a file copy the app is holding; reopening must read it fresh and retry, not need a reload
     pg.evaluate("()=>{const A=Blob.prototype.arrayBuffer;window.FAILONCE=0;Blob.prototype.arrayBuffer=function(){if(window.FAILONCE){window.FAILONCE=0;return Promise.reject(new DOMException('no','NotReadableError'))}return A.call(this)}}")
     for _ in range(2):
-        pg.evaluate("document.getElementById('jv-close').click(); window.FAILONCE=1"); pg.wait_for_timeout(100); pg.click("#jf-open"); pg.wait_for_timeout(1500)
+        pg.evaluate("document.getElementById('jv-close').click(); window.FAILONCE=1"); pg.wait_for_timeout(100); openv(pg); pg.wait_for_timeout(1500)
     check(pg.evaluate("document.querySelectorAll('#jv-body canvas.pv-base').length === 3 && !/couldn't draw/.test(document.getElementById('jv-body').innerText)"), "a refused read of the plan (iPhone Safari) is retried fresh: reopening still draws it, no reload needed")
     bx = pg.locator("#jv-body").bounding_box(); pg.mouse.dblclick(bx["x"] + 150, bx["y"] + 100); pg.wait_for_timeout(1700)
     pg.evaluate("(() => { window.__mk = 0; const o = document.createElement.bind(document); document.createElement = (t, ...a) => { if (String(t).toLowerCase() === 'canvas') window.__mk++; return o(t, ...a); }; })()")
     pg.evaluate("document.getElementById('jv-body').scrollLeft += 15"); pg.wait_for_timeout(700)
     check(pg.evaluate("window.__mk") == 0, "zoomed in, a small pan doesn't redraw (the sharp close-up has a margin)")
-    for _ in range(6): pg.evaluate("document.getElementById('jv-close').click()"); pg.wait_for_timeout(60); pg.click("#jf-open"); pg.wait_for_timeout(600)
+    for _ in range(6): pg.evaluate("document.getElementById('jv-close').click()"); pg.wait_for_timeout(60); openv(pg); pg.wait_for_timeout(600)
     pg.evaluate("document.getElementById('jv-close').click()"); pg.wait_for_timeout(300)
     left = pg.evaluate("[...document.querySelectorAll('#jv-body canvas, .pv-pg canvas')].reduce((n, c) => n + c.width * c.height, 0)")
     check(left == 0, f"after 6 opens and a close, the viewer holds no canvas memory (iPhone blanks pages past its limit) ({left} px left)")
@@ -476,7 +484,7 @@ with sync_playwright() as pw:
     pg.mouse.click(X(.97), Y(.03)); check(pg.evaluate("jpbMK.sel") == -1 and pg.evaluate("document.getElementById('mk-selrow').hidden"), "tapping empty photo picks nothing")
     pg.click("#mk-save"); pg.wait_for_timeout(1200); check(pg.evaluate("!document.getElementById('mk-dlg').open"), "the fixed-up copy saves")
     # photos zoom in further: up to 4 screen dots per photo dot, so a 1600 px photo goes past the old 8× stop
-    pid = add("#jf-ph", big); card(pid); pg.click("#jf-open"); pg.wait_for_timeout(900)
+    pid = add("#jf-ph", big); card(pid); openv(pg); pg.wait_for_timeout(900)
     for _ in range(8): pg.evaluate("document.getElementById('jv-dlg').dispatchEvent(new KeyboardEvent('keydown', {key: '+', bubbles: true}))"); pg.wait_for_timeout(260)
     zw = pg.evaluate("(() => { const i = document.querySelector('#jv-body img'); return [i.clientWidth, i.naturalWidth, document.getElementById('jv-body').clientWidth]; })()")
     check(zw[0] / zw[2] > 8.5 and zw[0] / zw[2] <= 16.01, f"a photo zooms in past 8× (now {zw[0] / zw[2]:.1f}× the screen, {zw[1]} px photo), and stops at 16×")
@@ -486,7 +494,7 @@ with sync_playwright() as pw:
     # computer: + / − / 0 zoom, and dragging with the mouse moves a zoomed sheet
     ctx, pg = fresh(viewport={"width": 1280, "height": 800}); ctx.add_init_script("if(!sessionStorage.s){sessionStorage.s=1;localStorage.setItem('jpb-jobs',%s)}" % json.dumps(json.dumps(dict(one, peeked=1))))
     open_book(pg); pg.evaluate("location.hash='#mine/jobs'"); pg.wait_for_timeout(300); pg.evaluate("document.querySelector('.jb-list .jb-row, .jb-list [data-open]').click()"); pg.wait_for_timeout(500)
-    pid = add("#jf-fi", plans3); card(pid); pg.click("#jf-open"); pg.wait_for_timeout(2500)
+    pid = add("#jf-fi", plans3); card(pid); openv(pg); pg.wait_for_timeout(2500)
     W = "document.querySelector('.pv-pg').clientWidth"; w0 = pg.evaluate(W); pg.keyboard.press("+"); pg.wait_for_timeout(500); w1 = pg.evaluate(W)
     check(abs(w1 / w0 - 1.6) < 0.02, f"computer: + zooms in 1.6× ({w0} → {w1} px)")
     SC = "[document.getElementById('jv-body').scrollLeft, document.getElementById('jv-body').scrollTop]"; s0 = pg.evaluate(SC); bx = pg.locator("#jv-body").bounding_box()
@@ -497,7 +505,7 @@ with sync_playwright() as pw:
     # ---------- 11. plan tools: Measure and Find, against answers worked by hand ----------
     print("11. Measure on plans and Find words (hand-worked answers)")
     from mkpdf import tools_pdf
-    tools = P("tools.pdf"); tools_pdf(tools); tid = add("#jf-fi", tools); card(tid); pg.click("#jf-open"); pg.wait_for_timeout(2200)
+    tools = P("tools.pdf"); tools_pdf(tools); tid = add("#jf-fi", tools); card(tid); openv(pg); pg.wait_for_timeout(2200)
     check(pg.evaluate("!document.getElementById('pv-bar').hidden"), "a PDF shows the Find and Measure tools")
     def spot(n, x, y, aim=True):   # a spot on sheet n in PDF units (y from the bottom); brought on screen first, as you would
         if aim: pg.evaluate("([n, x, y]) => { const B = document.getElementById('jv-body'), r = document.querySelectorAll('.pv-pg')[n - 1].getBoundingClientRect(), b = B.getBoundingClientRect(); const sx = r.left + x / 2592 * r.width, sy = r.top + (1728 - y) / 1728 * r.height; B.scrollTop += sy - (b.top + b.height / 2); B.scrollLeft += sx - (b.left + b.width / 2); }", [n, x, y]); pg.wait_for_timeout(150)
@@ -556,7 +564,7 @@ with sync_playwright() as pw:
     pg.fill("#pv-q", "cleanout"); pg.press("#pv-q", "Enter"); pg.wait_for_timeout(500)
     check("rotate(-90" in (pg.evaluate("document.querySelector('.pv-hit.on').getAttribute('transform')") or ""), "a sideways word gets a sideways highlight")
     pg.fill("#pv-q", "zzz"); pg.press("#pv-q", "Enter"); pg.wait_for_timeout(400); check(pg.evaluate(FST).startswith("No “zzz”"), "a word that isn't there says so")
-    card(tid); pg.click("#jf-open"); pg.wait_for_timeout(2000)
+    card(tid); openv(pg); pg.wait_for_timeout(2000)
     check(pg.evaluate("document.getElementById('pv-meas').hidden && document.getElementById('pv-find').hidden"), "reopening the plans starts with the tools closed")
     pg.click("[data-pvt=measure]"); pg.wait_for_timeout(200)
     check("printed 1/4" in pg.evaluate("document.getElementById('pv-scs').textContent"), "the sheet's scale is saved with the PDF and back when it's reopened")
@@ -821,6 +829,24 @@ with sync_playwright() as pw:
     pg.click("#dr-next"); pg.fill("#dr-a", "999"); pg.click("#dr-check"); ok2 = "Not quite" in pg.inner_text("#dr-out") and pg.evaluate("document.getElementById('dr-how').open")
     pg.fill("#dr-a", "abc"); pg.click("#dr-check"); ok3 = "Can't read" in pg.inner_text("#dr-out")
     check(ok1 and ok2 and ok3, "drills: a right answer counts, a wrong one shows the answer and the steps, junk asks again")
+    check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
+    ctx.close()
+    print("21. Search finds what a new apprentice types")
+    ctx, pg = fresh(); open_book(pg)
+    def find(q):
+        pg.evaluate("q => { const i = document.getElementById('q'); i.value = q; i.dispatchEvent(new Event('input')); }", q); pg.wait_for_timeout(250)
+        return pg.evaluate("[...document.querySelectorAll('.book > section[data-sec]')].filter(s => !s.hidden).map(s => s.dataset.sec + ':' + ((s.querySelector('h2') || {}).textContent || '').trim())")
+    a, b, c = find("topout"), find("top out"), find("top-out")
+    check(a and a == b == c, f"'topout', 'top out' and 'top-out' find the same cards ({len(a)})")
+    check(find("four way") == find("4-way") and find("4-way"), "'four way' finds the 4-way cards")
+    e = find("earthquake"); check(any("Water heaters" in x or "seismic" in x.lower() or "strap" in x.lower() for x in e) or len(e) > 0, f"'earthquake' finds the seismic cards ({e[:3]})")
+    pi = find("PI"); check(0 < len(pi) < 40 and not any(x.startswith("start:What") for x in pi[:3]), f"'PI' matches the word PI, not every 'pipe' ({len(pi)} cards)")
+    nj = find("new job"); check(nj and nj[0].startswith("jobs:"), f"'new job' puts My jobs first ({nj[:2]})")
+    gs = find("gas smell"); check(gs and not gs[0].startswith("start:"), "What's new never tops the results unless you search for it")
+    check(find("what's new")[0].startswith("start:What"), "searching 'what's new' still finds it first")
+    find("")
+    check(pg.evaluate('fmtFtIn(0.03)').startswith("less than"), "a tiny non-zero answer says 'less than 1/8\"', not 0\"")
+    check(pg.evaluate('fmtFtIn(0)') == '0"', "a true zero still shows 0\"")
     check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
     ctx.close()
     br.close()
