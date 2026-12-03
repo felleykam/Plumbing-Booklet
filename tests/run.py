@@ -239,8 +239,11 @@ with sync_playwright() as pw:
         check(bool(det) and all(d[0] * d[1] <= 6e6 + 1 and d[0] >= min(d[2], scr[0]) * scr[2] - 2 for d in det), f"zoomed in, the part on screen is drawn again sharp, with a small margin, inside the 6 MP close-up budget ({det})")
         pg.click("#jv-zoom"); pg.wait_for_timeout(500)
         check(abs(pg.evaluate(W) - w0) < 1 and not pg.evaluate("document.querySelectorAll('.pv-det').length"), "Fit to screen puts the sheet back")
+        live = pg.evaluate("JSON.parse(localStorage.getItem('jpb-pv-live') || 'null')")
+        check(bool(live) and live.get("id") == pid[0] and live.get("stage", "") and live.get("mb", -1) >= 0, f"while a plan is open, the app notes which file and what step it's on ({live and live.get('stage')})")
         pg.click("#jv-close"); pg.wait_for_timeout(300)
         check(pg.evaluate("document.getElementById('jv-body').innerHTML === ''"), "closing the viewer lets the PDF go (memory back)")
+        check(pg.evaluate("localStorage.getItem('jpb-pv-live')") is None, "and clears that note")
     else: check(False, "the plan set was added to the test job")
     # photos: sized in proportion to fit, double-tap or the button zooms in, still in proportion, and back
     if before:
@@ -435,6 +438,7 @@ with sync_playwright() as pw:
     if locked: check("has a password" in body(ids["locked"]), "a password-protected PDF says it has a password")
     else: print("  (skipped the password PDF check: qpdf isn't installed here)")
     check("can't be shown in the app" in body(ids["broken"], 1200), "a photo the phone can't read says so instead of a blank screen")
+    pg.evaluate(f"localStorage.setItem('jpb-pv-light', JSON.stringify({{'{ids['plans']}': 1}}))")   # this plan closed the app once: light mode
     card(ids["plans"]); pg.evaluate("document.getElementById('jf-open').click(); document.getElementById('jv-close').click(); document.getElementById('jf-open').click(); document.getElementById('jv-close').click(); document.getElementById('jf-open').click()"); pg.wait_for_timeout(2500)
     check(pg.evaluate("document.getElementById('jv-dlg').open && document.querySelectorAll('.pv-pg').length === 3"), "open, close, open fast: the viewer shows the plans (a late 'closed' notice doesn't wipe them)")
     # iPhone Safari can refuse to read a file copy the app is holding; reopening must read it fresh and retry, not need a reload
@@ -442,6 +446,9 @@ with sync_playwright() as pw:
     for _ in range(2):
         pg.evaluate("document.getElementById('jv-close').click(); window.FAILONCE=1"); pg.wait_for_timeout(100); openv(pg); pg.wait_for_timeout(1500)
     check(pg.evaluate("document.querySelectorAll('#jv-body canvas.pv-base').length === 3 && !/couldn't draw/.test(document.getElementById('jv-body').innerText)"), "a refused read of the plan (iPhone Safari) is retried fresh: reopening still draws it, no reload needed")
+    mx = pg.evaluate("Math.max(0, ...[...document.querySelectorAll('.pv-base')].map(c => c.width * c.height))")
+    check(0 < mx <= 1.5e6 + 1 and "light mode" in pg.evaluate("document.getElementById('jv-note').textContent"), f"light mode: sheets drawn at no more than 1.5 MP ({mx / 1e6:.2f} MP), and the note says light mode")
+    pg.evaluate("localStorage.removeItem('jpb-pv-light')")
     live = pg.evaluate("localStorage.getItem('jpb-pv-live')")
     check(live and '"job"' in live, "a plan on screen leaves a 'plan open' note")
     pg.evaluate("document.getElementById('jv-close').click()"); pg.wait_for_timeout(150)
@@ -863,11 +870,14 @@ with sync_playwright() as pw:
     ctx.close()
     print("22. The phone shuts the app down with a plan open")
     ctx, pg = fresh()
-    ctx.add_init_script("if(!sessionStorage.s){sessionStorage.s=1;localStorage.setItem('jpb-jobs',%s);localStorage.setItem('jpb-pv-live',JSON.stringify({t:Date.now(),job:'j1',name:'P-101.pdf',look:'hivis/light'}))}" % json.dumps(json.dumps(dict(one, peeked=1))))
+    ctx.add_init_script("if(!sessionStorage.s){sessionStorage.s=1;localStorage.setItem('jpb-jobs',%s);localStorage.setItem('jpb-pv-live',JSON.stringify({t:Date.now(),id:'f9',job:'j1',name:'P-101.pdf',look:'hivis/light',stage:'drawing sheet 2 of 10',lite:0,mb:6}))}" % json.dumps(json.dumps(dict(one, peeked=1))))
     open_book(pg); pg.wait_for_timeout(1200)
     check(pg.evaluate("location.hash").startswith("#mine/jobs") and "Lot 1" in pg.evaluate("document.getElementById('jb-body').innerText"), "the next start goes back to that job, not Home")
     check("closed the app while" in pg.evaluate("document.getElementById('toast').innerText") and pg.evaluate("localStorage.getItem('jpb-pv-live')") is None, "it says what happened, once")
     check(pg.evaluate("JSON.parse(localStorage.getItem('jpb-pv-kills')).n") == 1, "and counts it for Settings → About → Screen log")
+    check(pg.evaluate("JSON.parse(localStorage.getItem('jpb-pv-light')).f9") == 1 and "light mode" in pg.evaluate("document.getElementById('toast').innerText"), "that plan opens in light mode from now on, and the message says so")
+    pg.evaluate("document.getElementById('set-scr').click()"); pg.wait_for_timeout(700)
+    check("drawing sheet 2 of 10" in pg.evaluate("document.getElementById('toast').innerText"), "Screen log shows the step it was on when the phone closed it")
     pg.reload(); pg.wait_for_timeout(1500); check("closed the app" not in pg.evaluate("document.getElementById('toast').innerText"), "a normal start after that says nothing")
     check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
     ctx.close()
