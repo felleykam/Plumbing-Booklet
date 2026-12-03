@@ -36,19 +36,29 @@ self.addEventListener("fetch", e => {
     /* the page: try the network for updates, give up after 2 s on weak signal (the fresh copy still saves for next time), else use the saved copy */
     /* a 404/5xx (GitHub deploy or outage) counts as no signal, so the saved copy shows instead of an error page */
     let saved = Promise.resolve();
-    const net = fetch(req).then(r => {
+    const buildOf = html => (html.match(/var BUILD = "(handbook-[^"]+)"/) || [])[1] || "";
+    const mine = () => caches.open(CACHE).then(x => x.match("./index.html"));
+    /* "no-cache": always ask GitHub, never the phone's own stored copy of the page, which could be weeks old */
+    const net = fetch(req.url, {cache: "no-cache", credentials: "same-origin"}).then(r => {
       if (!r.ok) throw r;
-      /* save the new page only once the jobs.js it asks for is saved too, or offline it would open with My jobs missing */
-      const c1 = r.clone(), c2 = r.clone();
-      saved = c1.text().then(html => { const m = html.match(/var BUILD = "([^"]+)"/), js = m && "./jobs.js?v=" + encodeURIComponent(m[1]);
-        return caches.open(CACHE).then(x => (js ? caches.match(js).then(hit => hit || fetch(js, {cache: "reload"}).then(j => { if (!j.ok) throw j; return x.put(js, j); })) : null)
-          .then(() => x.put("./index.html", c2))); }).catch(() => {});
-      return r;
+      return r.text().then(html => mine().then(hit => (hit ? hit.clone().text() : "").then(old => {
+        const b = buildOf(html), ob = buildOf(old);
+        /* never step backwards: a page older than the one already saved (a stale copy somewhere along the way) is
+           ignored and the saved, newer one shows. Builds are named by date, so they sort in order. */
+        if (b && ob && b < ob) return hit;
+        /* save the new page only once the jobs.js it asks for is saved too, or offline it would open with My jobs missing */
+        const js = b && "./jobs.js?v=" + encodeURIComponent(b), head = {status: 200, headers: {"Content-Type": "text/html; charset=utf-8"}};
+        saved = caches.open(CACHE).then(x => (js ? caches.match(js).then(h => h || fetch(js, {cache: "reload"}).then(j => { if (!j.ok) throw j; return x.put(js, j); })) : null)
+          .then(() => x.put("./index.html", new Response(html, head)))).catch(() => {});
+        return new Response(html, head);
+      })));
     });
     e.waitUntil(net.then(() => saved, () => {}));
     const timeout = new Promise((_, fail) => setTimeout(fail, 2000));
+    /* weak or no signal: this build's own saved copy. Never "any saved copy": an iPhone once brought back a weeks-old page
+       that way after a restart, and the app looked like it had reverted itself. */
     e.respondWith(Promise.race([net, timeout]).catch(() =>
-      caches.match("./index.html").then(hit => hit || net.catch(x => x instanceof Response ? x : Response.error()))));
+      mine().then(hit => hit || caches.match("./index.html")).then(hit => hit || net.catch(x => x instanceof Response ? x : Response.error()))));
     return;
   }
   if (url.origin === location.origin) {
