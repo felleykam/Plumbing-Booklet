@@ -448,6 +448,18 @@ with sync_playwright() as pw:
     check(pg.evaluate("document.querySelectorAll('#jv-body canvas.pv-base').length === 3 && !/couldn't draw/.test(document.getElementById('jv-body').innerText)"), "a refused read of the plan (iPhone Safari) is retried fresh: reopening still draws it, no reload needed")
     mx = pg.evaluate("Math.max(0, ...[...document.querySelectorAll('.pv-base')].map(c => c.width * c.height))")
     check(0 < mx <= 1.5e6 + 1 and "light mode" in pg.evaluate("document.getElementById('jv-note').textContent"), f"light mode: sheets drawn at no more than 1.5 MP ({mx / 1e6:.2f} MP), and the note says light mode")
+    # a plan with a 6000 x 5000 picture on sheet 2 (30 MP, 120 MB opened): light mode 2 leaves it out and says so, light mode 1 draws it
+    from mkpdf import bigpic_pdf
+    bp = P("bigpic.pdf"); bigpic_pdf(bp); bid = add("#jf-fi", bp)
+    GRAY = "(() => { const c = document.querySelectorAll('.pv-base')[1]; if (!c || !c.width) return -1; const d = c.getContext('2d').getImageData(Math.floor(c.width / 2), Math.floor(c.height / 2), 1, 1).data; return d[0]; })()"
+    pg.evaluate(f"localStorage.setItem('jpb-pv-light', JSON.stringify({{'{bid}': 2}}))"); body(bid, 3000)
+    note = pg.evaluate("document.getElementById('jv-note').textContent"); g2 = pg.evaluate(GRAY)
+    live = pg.evaluate("JSON.parse(localStorage.getItem('jpb-pv-live') || '{}').pic || ''")
+    check("1 big picture left out" in note and g2 > 240, f"light mode 2: a 30 MP picture is left out (sheet stays white, {g2}) and the note says so")
+    check("6000×5000" in live, f"the app notes the plan's biggest picture while it's open ({live})")
+    pg.evaluate(f"localStorage.setItem('jpb-pv-light', JSON.stringify({{'{bid}': 1}}))"); body(bid, 3000)
+    g1 = pg.evaluate(GRAY)
+    check("left out" not in pg.evaluate("document.getElementById('jv-note').textContent") and 120 < g1 < 190, f"light mode 1: the picture is drawn ({g1})")
     pg.evaluate("localStorage.removeItem('jpb-pv-light')")
     live = pg.evaluate("localStorage.getItem('jpb-pv-live')")
     check(live and '"job"' in live, "a plan on screen leaves a 'plan open' note")
