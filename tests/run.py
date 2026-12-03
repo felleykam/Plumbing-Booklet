@@ -101,6 +101,7 @@ def openv(pg):   # full screen, whether the tap already opened it (PDFs) or show
     pg.evaluate("document.getElementById('jv-dlg').open || document.getElementById('jf-open').click()")
 def hostile(tag): return '<img src=x onerror="window.PWN=(window.PWN||[]).concat(\'%s\')">' % tag
 
+BUILD_NOW = re.search(r'var BUILD = "(handbook-[^"]+)"', (ROOT / "index.html").read_text(encoding="utf-8")).group(1)
 with sync_playwright() as pw:
     br = pw.chromium.launch()
     def fresh(**kw):
@@ -870,6 +871,56 @@ with sync_playwright() as pw:
     pg.reload(); pg.wait_for_timeout(1500); check("closed the app" not in pg.evaluate("document.getElementById('toast').innerText"), "a normal start after that says nothing")
     check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
     ctx.close()
+    print("23. The app never goes back to an older build (real offline helper on)")
+    import http.server, threading, socket
+    MODE = {"down": False, "stale": False}
+    OLD = (ROOT / "index.html").read_text(encoding="utf-8").replace(f'var BUILD = "{BUILD_NOW}"', 'var BUILD = "handbook-2026-11-14m"', 1)
+    class H(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **k): super().__init__(*a, directory=str(ROOT), **k)
+        def log_message(self, *a): pass
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            if MODE["down"]: self.send_response(503); self.end_headers(); return
+            if MODE["stale"] and path in ("/", "/index.html"):
+                b = OLD.encode(); self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b); return
+            return super().do_GET()
+    so = socket.socket(); so.bind(("127.0.0.1", 0)); port = so.getsockname()[1]; so.close()
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    U = f"http://127.0.0.1:{port}/index.html"
+    ctx = br.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    ctx.route(re.compile(r"^https?://(?!127\.0\.0\.1)"), lambda r: r.abort())   # nothing outside the test server
+    pg = ctx.new_page(); pg.errs = []; pg.on("pageerror", lambda e: pg.errs.append(str(e)[:160]))
+    def go():
+        pg.goto(U); pg.wait_for_load_state("load")
+        pg.evaluate("()=>{const d=document.getElementById('terms-dlg'); if(d&&d.open) document.getElementById('terms-ok').click()}")
+    def until(js, t=8000):
+        end = time.time() + t / 1000
+        while time.time() < end:
+            if pg.evaluate(js): return True
+            pg.wait_for_timeout(200)
+        return False
+    keys = "caches.keys()"
+    go(); ok = until(f"navigator.serviceWorker.controller && caches.has('jpb-{BUILD_NOW}')")
+    check(ok, "the offline helper saves this build")
+    plant = "caches.open('jpb-handbook-2026-11-14m').then(c => c.put('./index.html', new Response('<script>var BUILD = \"handbook-2026-11-14m\"</script>', {headers: {'Content-Type': 'text/html'}})))"
+    pg.evaluate(plant); go()
+    check(until("caches.keys().then(k => !k.includes('jpb-handbook-2026-11-14m'))"), "a saved copy of an older build is cleaned out on the next start")
+    check(pg.evaluate("BUILD") == BUILD_NOW and pg.evaluate(f"caches.has('jpb-{BUILD_NOW}')"), "the current build's copy stays")
+    MODE["stale"] = True; go(); MODE["stale"] = False
+    check(pg.evaluate("BUILD") == BUILD_NOW, "if the network hands back an older page, the newer saved one shows instead")
+    # an older saved copy made BEFORE this build's (the order a phone could have) and no signal: this build must still open
+    pg.evaluate(f"""async () => {{ const cur = 'jpb-{BUILD_NOW}', c = await caches.open(cur), L = [];
+        for (const r of await c.keys()) L.push([r, await c.match(r)]);
+        await caches.delete(cur); await {plant}; const n = await caches.open(cur); for (const [r, res] of L) await n.put(r, res); }}""")
+    MODE["down"] = True; go()
+    check(pg.evaluate("BUILD") == BUILD_NOW, "no signal: it opens this build's own copy, never an older one")
+    MODE["down"] = False
+    check(pg.evaluate("navigator.serviceWorker.getRegistrations().then(L => L.length)") == 1, "only one offline helper is registered")
+    pg.evaluate("document.getElementById('set-scr').click()"); pg.wait_for_timeout(900)
+    t = pg.evaluate("document.getElementById('toast').innerText")
+    check("Saved copies:" in t and BUILD_NOW.replace("handbook-", "") in t, f"Screen log lists the saved copies ({t.split('Saved copies:')[1][:60] if 'Saved copies:' in t else 'missing'})")
+    check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
+    ctx.close(); srv.shutdown()
     br.close()
 
 print(f"\n{'ALL PASSED' if not FAILS else str(len(FAILS)) + ' FAILED'}")
