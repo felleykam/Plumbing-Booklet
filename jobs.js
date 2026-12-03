@@ -2040,15 +2040,21 @@ function jzSet(s, cx, cy){ const B = $("jv-body"), i = B.querySelector("img"); i
 const PDFJS = "vendor/pdfjs-6.5.438/", pvURL = f => new URL(PDFJS + f, location.href).href;
 let pvLibP = null;
 const pvLib = () => pvLibP || (pvLibP = import(pvURL("pdf.min.mjs")).then(L => { L.GlobalWorkerOptions.workerSrc = pvURL("pdf.worker.min.mjs"); return L; }, e => { pvLibP = null; throw e; }));
-const PV = {doc: null, task: null, pg: [], z: 1, fw: 0, tok: 0, t: 0, q: [], busy: 0, hold: 0};
+const PV = {doc: null, task: null, pg: [], z: 1, fw: 0, tok: 0, t: 0, q: [], busy: 0, hold: 0, lite: 0, cur: null, stage: ""};
 /* memory: iPhone Safari stops drawing ANY canvas once all of them together pass its limit (a few hundred MB), and a canvas
    that's merely thrown away still counts until the phone gets round to cleaning up. So every canvas this viewer drops is
    shrunk to nothing on the spot (pvFree), drawn pages are kept to a budget (nearest first), and a close-up never passes
-   PV_DET_PX. */
+   pvDETPX(). */
 /* iPhone and iPad: Safari closes a page that uses too much memory and the app starts over from Home. Plans there keep fewer
    drawn sheets and draw fewer ahead. */
 const PV_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const PV_GAP = 8, PV_BASE_PX = 4e6, PV_BUDGET_PX = PV_IOS ? 12e6 : 24e6, PV_DET_PX = 6e6, PV_AHEAD = PV_IOS ? 0.75 : 1.5, pvDPR = () => Math.min(3, window.devicePixelRatio || 1);
+/* light mode: iPhone and iPad always start at level 1 (no phone has been seen to close the app at that level yet). A plan
+   that the phone closed the app on opens one level lighter next time, down to level 2: fewer dots per sheet, only the sheets on screen, smaller close-ups, at most 2 dots per screen point. */
+const PV_GAP = 8, pvBASE = () => [4e6, 1.5e6, 0.8e6][PV.lite], pvBUDGET = () => PV.lite ? 4e6 : PV_IOS ? 12e6 : 24e6,
+  pvDETPX = () => [6e6, 2.5e6, 1.5e6][PV.lite], pvAHEAD = () => PV.lite ? 0 : PV_IOS ? 0.75 : 1.5, pvDPR = () => Math.min(PV.lite ? 2 : 3, window.devicePixelRatio || 1);
+const PV_LITE = "jpb-pv-light";   /* {file id: 1 or 2} */
+const pvLiteOf = id => { try { const m = JSON.parse(localStorage.getItem(PV_LITE)) || {}; return Math.min(2, Math.max(0, +m[id] || 0)); } catch(e){ return 0; } };
+function pvLiteSet(id, lv){ try { const m = JSON.parse(localStorage.getItem(PV_LITE)) || {}; if (lv) m[id] = lv; else delete m[id]; localStorage.setItem(PV_LITE, JSON.stringify(m)); } catch(e){} }
 /* a scanned plan holds one huge picture per sheet (36x24 at 300 dpi is 78 million dots, over 300 MB once opened). Pictures
    bigger than this are shrunk as they load: 16 million dots is still about 136 dpi on a 36x24 sheet, readable zoomed all the way in. */
 const PV_IMG_BYTES = 64e6;
@@ -2058,10 +2064,12 @@ const pvCancel = t => { if (t) try { t.cancel(); } catch(e){} };
    there next start: the app says so, logs it, and goes back to that job instead of Home. */
 const PV_LIVE = "jpb-pv-live";
 const pvLook = () => { const R = document.documentElement; return (R.dataset.skin || "hivis") + "/" + (R.dataset.theme || "?"); };
-function pvLive(on){ try { if (on && PT.file && $("jv-dlg").open) localStorage.setItem(PV_LIVE, JSON.stringify({t: Date.now(), job: PT.file.job || "", name: String(PT.file.name || "plan").slice(0, 60), look: pvLook()})); else localStorage.removeItem(PV_LIVE); } catch(e){} }
+function pvLive(on){ const c = PV.cur; try { if (on && c && $("jv-dlg").open) localStorage.setItem(PV_LIVE, JSON.stringify({t: Date.now(), id: c.id || "", job: c.job || "", name: String(c.name || "plan").slice(0, 60), look: pvLook(), stage: PV.stage, lite: PV.lite, mb: +((c.blob && c.blob.size || 0) / 1e6).toFixed(1)})); else localStorage.removeItem(PV_LIVE); } catch(e){} }
+/* what the viewer is doing right now, kept in that note: if the phone closes the app, the next start knows the step */
+const pvStage = t => { PV.stage = t; if (!document.hidden) pvLive(true); };
 document.addEventListener("visibilitychange", () => pvLive(!document.hidden));
 addEventListener("pagehide", () => pvLive(false));
-function pvStop(){ PV.tok++; clearTimeout(PV.t); PV.q = []; PV.busy = 0; pvLive(false);
+function pvStop(){ PV.tok++; clearTimeout(PV.t); PV.q = []; PV.busy = 0; pvLive(false); PV.cur = null; PV.stage = "";
   PV.pg.forEach(p => { pvCancel(p.bt); pvCancel(p.dt); pvFree(p.base); p.el && p.el.querySelectorAll("canvas").forEach(pvFree); }); PV.pg = [];
   if (PV.task) PV.task.destroy().catch(() => {}); PV.task = null; PV.doc = null; }
 /* the plan's bytes, read fresh from storage every time it opens. iPhone Safari can refuse to read a file copy the app is
@@ -2073,8 +2081,9 @@ async function pvBytes(c){
     try { return new Uint8Array(await c.blob.arrayBuffer()); } catch(e){ if (i) throw e; jfDbP = null; }   /* reconnect and read once more */
   } }
 async function pvOpen(c){ pvStop(); const tok = PV.tok, B = $("jv-body"), N = $("jv-note");
+  PV.cur = c; PV.liteRec = pvLiteOf(c.id); PV.lite = Math.max(PV_IOS ? 1 : 0, PV.liteRec); pvStage("reading the file");   /* iPhone and iPad: level 1 to start with */
   B.classList.add("jv-pdfv"); B.innerHTML = `<p class="jv-msg">Opening the PDF…</p>`;
-  try { const L = await pvLib(), data = await pvBytes(c); if (tok !== PV.tok) return;
+  try { const L = await pvLib(), data = await pvBytes(c); if (tok !== PV.tok) return; pvStage("opening the PDF");
     PV.L = L; PV.task = L.getDocument({data, isEvalSupported: false, enableXfa: false, useSystemFonts: true, wasmUrl: pvURL("wasm/"), canvasMaxAreaInBytes: PV_IMG_BYTES});
     const doc = await PV.task.promise; if (tok !== PV.tok) return; PV.doc = doc;
     const msg = B.querySelector(".jv-msg");
@@ -2083,7 +2092,7 @@ async function pvOpen(c){ pvStop(); const tok = PV.tok, B = $("jv-body"), N = $(
     B.innerHTML = `<div class="pv-pages">${PV.pg.map(p => `<div class="pv-pg" role="img" aria-label="Page ${p.n} of ${PV.pg.length}"><canvas class="pv-base" width="0" height="0"></canvas></div>`).join("")}</div>`;
     B.querySelectorAll(".pv-pg").forEach((el, i) => { PV.pg[i].el = el; PV.pg[i].base = el.firstChild; });
     PV.z = 1; pvLay(); B.scrollTop = B.scrollLeft = 0; $("jv-zoom").hidden = false; N.hidden = false; pvNum(); pvSoon(0);
-    PT.file = c; PT.sc = ptScaleRead(c); PT.pins = ptPinsRead(c); ptPinsDraw(); $("pv-bar").hidden = false; pvLive(true); }
+    PT.file = c; PT.sc = ptScaleRead(c); PT.pins = ptPinsRead(c); ptPinsDraw(); $("pv-bar").hidden = false; pvStage(`${doc.numPages} sheets, ${Math.round(PV.pg[0].w / 72)}×${Math.round(PV.pg[0].h / 72)} in`); }
   catch(e){ if (tok !== PV.tok) return;
     B.innerHTML = `<p class="jv-msg">${e && e.name === "PasswordException" ? "This PDF has a password, so the app can't open it." : !pvLibP ? "The PDF viewer hasn't been saved to this phone yet. Open the app once with signal, then try again." : "The app couldn't draw this PDF."}<br>Tap <b>Open in another app</b>.</p>`; } }
 /* every page the screen's width times the zoom, in proportion */
@@ -2105,16 +2114,16 @@ function pvZoom(s, cx, cy){ const B = $("jv-body"), W = B.querySelector(".pv-pag
 const pvSoon = (ms = 140) => { clearTimeout(PV.t); PV.t = setTimeout(pvDraw, ms); };
 function pvNum(){ const B = $("jv-body"), mid = B.scrollTop + B.clientHeight * .3, n = PV.pg.length; if (!n) return;   /* the page in the top third: what you're reading */
   const p = B.scrollTop + B.clientHeight >= B.scrollHeight - 2 && B.scrollTop > 0 ? PV.pg[n - 1] : PV.pg.find(p => p.el.offsetTop + p.ch >= mid) || PV.pg[n - 1];
-  $("jv-note").textContent = `${n > 1 ? `Page ${p.n} of ${n} · ` : ""}${PT.tool === "measure" ? "tap two points to measure · pinch to zoom" : "pinch or double-tap to zoom"}`; }
+  $("jv-note").textContent = `${n > 1 ? `Page ${p.n} of ${n} · ` : ""}${PV.liteRec ? "light mode · " : ""}${PT.tool === "measure" ? "tap two points to measure · pinch to zoom" : "pinch or double-tap to zoom"}`; }
 function pvDraw(){ const B = $("jv-body"); if (!PV.doc || PV.hold || !B.querySelector(".pv-pages")) return;
   const H = B.clientHeight, top = B.scrollTop, bot = top + H, left = B.scrollLeft, right = left + B.clientWidth, mid = top + H / 2;
   const away = p => Math.max(0, p.el.offsetTop - mid, mid - p.el.offsetTop - p.ch);   /* how far a page is from the middle of the screen */
   /* pages to draw: on screen or within a screen and a half, nearest first; pages left behind drop out of the line */
-  PV.q = PV.pg.filter(p => !p.ok && p.el.offsetTop + p.ch > top - PV_AHEAD * H && p.el.offsetTop < bot + PV_AHEAD * H).sort((a, b) => away(a) - away(b));
+  PV.q = PV.pg.filter(p => !p.ok && p.el.offsetTop + p.ch > top - pvAHEAD() * H && p.el.offsetTop < bot + pvAHEAD() * H).sort((a, b) => away(a) - away(b));
   /* drawn pages: farther than three screens let go; then the farthest go until the rest fit the budget */
   let used = 0; PV.pg.filter(p => p.ok).sort((a, b) => away(a) - away(b)).forEach(p => {
     const px = p.base.width * p.base.height;
-    if (away(p) > (PV_IOS ? 2 : 3) * H || used + px > PV_BUDGET_PX){ pvFree(p.base); p.ok = false; } else used += px; });
+    if (away(p) > (PV.lite ? 1 : PV_IOS ? 2 : 3) * H || used + px > pvBUDGET()){ pvFree(p.base); p.ok = false; } else used += px; });
   PV.pg.forEach(p => { const y0 = p.el.offsetTop, vis = y0 + p.ch > top && y0 < bot;
     if (!vis || PV.z <= 1.05){ const had = p.dr || p.dt; pvCancel(p.dt); p.dt = null; p.dp = null; p.dr = null; p.el.querySelectorAll(".pv-det").forEach(x => { pvFree(x); x.remove(); }); if (had) pvDrop(p); }
     else pvDet(p, Math.max(0, left - p.el.offsetLeft), Math.max(0, top - y0), Math.min(p.cw, right - p.el.offsetLeft), Math.min(p.ch, bot - y0)); });
@@ -2126,21 +2135,21 @@ const pvDrop = p => { if (!p.bt && !p.dt) try { p.p.cleanup(); } catch(e){} };
 /* a page to fit the screen, one at a time, so a big plan set doesn't choke the phone */
 async function pvRun(){ if (PV.busy || PV.hold) return; const tok = PV.tok, p = PV.q.shift(); if (!p) return; if (p.ok) return pvRun(); PV.busy = 1;
   let cv = null;
-  try { const k = Math.min(PV.fw * pvDPR() / p.w, Math.sqrt(PV_BASE_PX / (p.w * p.h))), v = p.p.getViewport({scale: k}); cv = document.createElement("canvas");
+  try { const k = Math.min(PV.fw * pvDPR() / p.w, Math.sqrt(pvBASE() / (p.w * p.h))), v = p.p.getViewport({scale: k}); cv = document.createElement("canvas"); pvStage(`drawing sheet ${p.n} of ${PV.pg.length}`);
     cv.width = Math.floor(v.width); cv.height = Math.floor(v.height); p.bt = p.p.render({canvas: cv, viewport: v, background: "#fff"}); await p.bt.promise;
     if (tok === PV.tok && p.el.isConnected){ cv.className = "pv-base"; const old = p.base; old.replaceWith(cv); pvFree(old); p.base = cv; p.ok = true; cv = null; } }
   catch(e){}
-  pvFree(cv); p.bt = null; pvDrop(p); if (tok === PV.tok){ PV.busy = 0; setTimeout(pvRun, 0); } }   /* a breath between pages for your fingers */
+  pvFree(cv); p.bt = null; pvDrop(p); if (tok === PV.tok){ PV.busy = 0; pvStage(`sheet ${p.n} drawn`); setTimeout(pvRun, 0); } }   /* a breath between pages for your fingers */
 /* zoomed in: the part of the page on screen, plus a margin so small pans stay sharp, drawn again at this zoom. While what's
    on screen is still inside the last close-up, nothing is redrawn. */
 async function pvDet(p, x0, y0, x1, y1){ if (x1 - x0 < 4 || y1 - y0 < 4) return;
   const z = PV.z, inside = r => r && r.z === z && r.x0 <= x0 + 1 && r.y0 <= y0 + 1 && r.x1 >= x1 - 1 && r.y1 >= y1 - 1;
   if (inside(p.dr) || inside(p.dp)) return;
-  const dpr = pvDPR(), w = x1 - x0, h = y1 - y0, k = Math.max(1, Math.min(1.6, Math.sqrt(PV_DET_PX / (w * h * dpr * dpr)))), mx = w * (k - 1) / 2, my = h * (k - 1) / 2;
+  const dpr = pvDPR(), w = x1 - x0, h = y1 - y0, k = Math.max(1, Math.min(1.6, Math.sqrt(pvDETPX() / (w * h * dpr * dpr)))), mx = w * (k - 1) / 2, my = h * (k - 1) / 2;
   const r = {z, x0: Math.max(0, x0 - mx), y0: Math.max(0, y0 - my), x1: Math.min(p.cw, x1 + mx), y1: Math.min(p.ch, y1 + my)}, rw = r.x1 - r.x0, rh = r.y1 - r.y0;
   pvCancel(p.dt); p.dp = r;
   const v = p.p.getViewport({scale: p.cw / p.w * dpr}), cv = document.createElement("canvas"); cv.width = Math.ceil(rw * dpr); cv.height = Math.ceil(rh * dpr);
-  const t = p.p.render({canvas: cv, viewport: v, transform: [1, 0, 0, 1, -r.x0 * dpr, -r.y0 * dpr], background: "#fff"}); p.dt = t;
+  const t = p.p.render({canvas: cv, viewport: v, transform: [1, 0, 0, 1, -r.x0 * dpr, -r.y0 * dpr], background: "#fff"}); p.dt = t; pvStage(`close-up of sheet ${p.n} at ${Math.round(z * 10) / 10}×`);
   try { await t.promise; } catch(e){ pvFree(cv); return; }
   if (p.dp !== r || !p.el.isConnected){ pvFree(cv); return; } p.dt = null; p.dp = null; p.dr = r;
   cv.className = "pv-det"; cv.style.cssText = `left:${r.x0}px;top:${r.y0}px;width:${rw}px;height:${rh}px`;
@@ -2822,10 +2831,13 @@ try { if (typeof drawNums === "function") drawNums(); } catch(e){}
 /* the last start ended with a plan on screen and no normal exit: the phone shut the app down */
 { let w = null; try { w = JSON.parse(localStorage.getItem(PV_LIVE)); localStorage.removeItem(PV_LIVE); } catch(e){}
   if (w && +w.t > Date.now() - 30 * 60e3){
-    const k = store.get("jpb-pv-kills", null) || {n: 0}; k.n = (+k.n || 0) + 1; k.last = Date.now(); k.was = String(w.look || "?"); k.now = pvLook(); k.name = w.name; store.set("jpb-pv-kills", k);
-    try { (window.SCR_LOG = window.SCR_LOG || []).push(`restart with a plan open: ${w.name} · look ${k.was} → ${k.now}`); } catch(e){}
+    const k = store.get("jpb-pv-kills", null) || {n: 0}; k.n = (+k.n || 0) + 1; k.last = Date.now(); k.was = String(w.look || "?"); k.now = pvLook(); k.name = w.name;
+    k.stage = String(w.stage || "?").slice(0, 60); k.lite = +w.lite || 0; k.mb = +w.mb || 0; store.set("jpb-pv-kills", k);
+    /* that plan opens lighter from now on (one step lighter each time, two steps at most) */
+    const lv = w.id ? Math.min(2, (+w.lite || 0) + 1) : 0; if (w.id && lv > pvLiteOf(w.id)) pvLiteSet(w.id, lv);
+    try { (window.SCR_LOG = window.SCR_LOG || []).push(`restart with a plan open: ${w.name} (${k.mb} MB) while ${k.stage}, light mode ${k.lite} · look ${k.was} → ${k.now}`); } catch(e){}
     const j = jbD.jobs.find(x => x.id === w.job);
     setTimeout(() => { if (j && !location.hash.startsWith("#mine/jobs")){ JB.open = j.id; JB.stage = null; JB.person = null; JB.ent = null; location.hash = "#mine/jobs"; jbDraw(); }
-      toast(`The phone closed the app while <b>${esc(w.name)}</b> was open (most likely it ran out of memory)${j ? `, so you're back in <b>${esc(j.name || "the job")}</b>` : ""}. Plans now open lighter. If it keeps happening: <b>Settings → About → Screen log</b>.`, 9000); }, 700); } }
+      toast(`The phone closed the app while <b>${esc(w.name)}</b> was open (most likely it ran out of memory)${j ? `, so you're back in <b>${esc(j.name || "the job")}</b>` : ""}. ${w.id ? ` That plan now opens in <b>light mode</b> (a little less sharp, much less memory)${w.lite >= 2 ? `. It was already as light as it goes, so for now open it with <b>Open in another app</b>` : ""}.` : ""} If it keeps happening: <b>Settings → About → Screen log</b>.`, 11000); }, 700); } }
 } catch(e){ const b = document.getElementById("jb-body"); if (b){ b.innerHTML = '<p class="note flag">My jobs hit an error: ' + String(e && e.message || e).replace(/</g, "&lt;") + '. Your jobs are still saved on this phone. Download them so they\'re safe, then send the file and this message to Deklan.</p><div class="set-btns jb-top"><button type="button" class="btn" id="jb-rescue">Download my jobs data</button></div>';
   const r = document.getElementById("jb-rescue"); if (r) r.addEventListener("click", () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([localStorage.getItem("jpb-jobs") || ""], {type: "application/json"})); a.download = "handbook-jobs-rescue.json"; document.body.appendChild(a); a.click(); a.remove(); }); } if (window.console) console.error(e); }
