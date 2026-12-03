@@ -1988,7 +1988,7 @@ async function jfShareAll(job, stage){
 }
 async function jfView(id, direct){
   const f = await jfTx("readonly", s => s.get(id)).catch(() => null); if (!f){ toast("That photo isn't on this phone."); return; } if (f.del){ toast("That photo is in Recently deleted."); return; }
-  JF.cur = f; if (JF.url) URL.revokeObjectURL(JF.url); JF.url = URL.createObjectURL(f.blob);
+  JF.cur = f; JF.ed0 = +f.ed || 0; if (JF.url) URL.revokeObjectURL(JF.url); JF.url = URL.createObjectURL(f.blob);   /* what it was when opened: closing saves only if it changed */
   $("jf-title").textContent = f.proof ? "🛡 Proof photo · " + jbShort(+f.proof.at) : f.kind === "photo" ? "Photo · " + jbShort(f.t) : f.name;
   $("jf-dlg-body").innerHTML = f.kind === "photo" ? `<img src="${JF.url}" alt="${f.proof ? "Proof photo" : "Job photo"}">` : `<p class="jf-fname"><b>${esc(f.name)}</b><br>${jfMB(f.blob.size)}</p>`;
   $("jf-proofbox").innerHTML = jfProofHtml(f); $("jf-mark").hidden = f.kind !== "photo"; $("jf-share").textContent = f.kind === "photo" ? "Save to Photos / send" : "Save / send file";
@@ -2010,7 +2010,9 @@ $("jf-dlg").addEventListener("change", e => { const c = JF.cur; if (!c || e.targ
   if (oj){ jbAct(oj, `🖼 Photo moved from ${JB_SNAME[was] || "no stage"} to ${JB_SNAME[c.s]}`, c.s); jbBump(oj); jbSave(); }
   toast(`Moved to ${JB_SNAME[c.s]}.`, 1600); });
 $("jf-dlg").addEventListener("close", () => { const c = JF.cur; JF.cur = null; clearTimeout(jfNT); jbReseat(); jfNoteLog(c);   /* closed before the save timer ran */
-  if (c) jfPut(c).catch(() => {}).then(() => { if (JB.open === c.job) jfDraw(c.job); }); });
+  /* only if something on it changed (a note, its stage, pins or scale): saving rewrites the whole file, megabytes for a plan
+     set, and iPhone Safari has refused to read a file again right after it was re-saved */
+  if (c && (+c.ed || 0) !== JF.ed0) jfPut(c).catch(() => {}).then(() => { if (JB.open === c.job) jfDraw(c.job); }); });
 /* Open full screen: inside the app, never a new tab. On iPhone a home-screen app can't hand a file kept in the app to
    Safari (the tab just won't load) and has no back button if it opens in place, so files show here with a Close that
    always brings you back. Photos and PDFs: pinch or double-tap to zoom, always in proportion. A web page from a file is
@@ -2048,7 +2050,7 @@ const PV = {doc: null, task: null, pg: [], z: 1, fw: 0, tok: 0, t: 0, q: [], bus
 const PV_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const PV_GAP = 8, PV_BASE_PX = 4e6, PV_BUDGET_PX = PV_IOS ? 12e6 : 24e6, PV_DET_PX = 6e6, PV_AHEAD = PV_IOS ? 0.75 : 1.5, pvDPR = () => Math.min(3, window.devicePixelRatio || 1);
 /* a scanned plan holds one huge picture per sheet (36x24 at 300 dpi is 78 million dots, over 300 MB once opened). Pictures
-   bigger than this are shrunk as they load: 25 million dots is still about 170 dpi on a 36x24 sheet, more than a phone shows. */
+   bigger than this are shrunk as they load: 16 million dots is still about 136 dpi on a 36x24 sheet, readable zoomed all the way in. */
 const PV_IMG_BYTES = 64e6;
 const pvFree = cv => { if (cv){ cv.width = cv.height = 0; } };
 const pvCancel = t => { if (t) try { t.cancel(); } catch(e){} };
@@ -2114,11 +2116,12 @@ function pvDraw(){ const B = $("jv-body"); if (!PV.doc || PV.hold || !B.querySel
     const px = p.base.width * p.base.height;
     if (away(p) > (PV_IOS ? 2 : 3) * H || used + px > PV_BUDGET_PX){ pvFree(p.base); p.ok = false; } else used += px; });
   PV.pg.forEach(p => { const y0 = p.el.offsetTop, vis = y0 + p.ch > top && y0 < bot;
-    if (!vis || PV.z <= 1.05){ pvCancel(p.dt); p.dt = null; p.dp = null; p.dr = null; p.el.querySelectorAll(".pv-det").forEach(x => { pvFree(x); x.remove(); }); }
+    if (!vis || PV.z <= 1.05){ const had = p.dr || p.dt; pvCancel(p.dt); p.dt = null; p.dp = null; p.dr = null; p.el.querySelectorAll(".pv-det").forEach(x => { pvFree(x); x.remove(); }); if (had) pvDrop(p); }
     else pvDet(p, Math.max(0, left - p.el.offsetLeft), Math.max(0, top - y0), Math.min(p.cw, right - p.el.offsetLeft), Math.min(p.ch, bot - y0)); });
   pvRun(); }
 /* once a sheet is drawn, let PDF.js forget its opened pictures and fonts (a scanned sheet's picture is the biggest thing in
-   memory). A close-up opens them again when it needs them. */
+   memory). Zoomed in, the sheet on screen keeps them, so panning doesn't open the picture again every time; it lets go when
+   it leaves the screen. */
 const pvDrop = p => { if (!p.bt && !p.dt) try { p.p.cleanup(); } catch(e){} };
 /* a page to fit the screen, one at a time, so a big plan set doesn't choke the phone */
 async function pvRun(){ if (PV.busy || PV.hold) return; const tok = PV.tok, p = PV.q.shift(); if (!p) return; if (p.ok) return pvRun(); PV.busy = 1;
@@ -2139,7 +2142,7 @@ async function pvDet(p, x0, y0, x1, y1){ if (x1 - x0 < 4 || y1 - y0 < 4) return;
   const v = p.p.getViewport({scale: p.cw / p.w * dpr}), cv = document.createElement("canvas"); cv.width = Math.ceil(rw * dpr); cv.height = Math.ceil(rh * dpr);
   const t = p.p.render({canvas: cv, viewport: v, transform: [1, 0, 0, 1, -r.x0 * dpr, -r.y0 * dpr], background: "#fff"}); p.dt = t;
   try { await t.promise; } catch(e){ pvFree(cv); return; }
-  if (p.dp !== r || !p.el.isConnected){ pvFree(cv); return; } p.dt = null; p.dp = null; p.dr = r; pvDrop(p);
+  if (p.dp !== r || !p.el.isConnected){ pvFree(cv); return; } p.dt = null; p.dp = null; p.dr = r;
   cv.className = "pv-det"; cv.style.cssText = `left:${r.x0}px;top:${r.y0}px;width:${rw}px;height:${rh}px`;
   p.el.querySelectorAll(".pv-det").forEach(x => { pvFree(x); x.remove(); }); p.el.appendChild(cv); }
 
