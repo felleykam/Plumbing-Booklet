@@ -44,3 +44,25 @@ def tools_pdf(path):
     x = len(out); out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % o for o in offs)
     out += b"trailer<</Size %d/Root %d 0 R>>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, cat, x)
     open(path, "wb").write(out)
+
+
+def bigpic_pdf(path, w=6000, h=5000):
+    """Two 36x24 sheets: a line, and the same line over a w x h gray picture (a photo or scan placed on a plan)."""
+    import zlib
+    W, H = 2592, 1728
+    img = zlib.compress(bytes([150]) * (w * h), 1)
+    objs = []
+    def add(b): objs.append(b); return len(objs)
+    cat = add(b""); pages = add(b"")
+    im = add(b"<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length %d >>\nstream\n" % (w, h, len(img)) + img + b"\nendstream")
+    kids = []
+    for c, res in ((b"0 0 0 RG 4 w 100 100 m 2400 1600 l S", b"<< >>"), (b"q 2000 0 0 1500 200 100 cm /Im1 Do Q 0 0 0 RG 4 w 100 100 m 2400 1600 l S", b"<< /XObject << /Im1 %d 0 R >> >>" % im)):
+        cs = add(b"<< /Length %d >>\nstream\n" % len(c) + c + b"\nendstream")
+        kids.append(add(b"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 %d %d] /Contents %d 0 R /Resources %s >>" % (pages, W, H, cs, res)))
+    objs[cat - 1] = b"<< /Type /Catalog /Pages %d 0 R >>" % pages
+    objs[pages - 1] = b"<< /Type /Pages /Kids [%s] /Count 2 >>" % b" ".join(b"%d 0 R" % k for k in kids)
+    o = bytearray(b"%PDF-1.7\n"); offs = []
+    for i, b in enumerate(objs): offs.append(len(o)); o += b"%d 0 obj\n" % (i + 1) + b + b"\nendobj\n"
+    x = len(o); o += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % f for f in offs)
+    o += b"trailer\n<< /Size %d /Root %d 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, cat, x)
+    open(path, "wb").write(o)

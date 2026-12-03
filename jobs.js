@@ -2052,6 +2052,16 @@ const PV_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform
    that the phone closed the app on opens one level lighter next time, down to level 2: fewer dots per sheet, only the sheets on screen, smaller close-ups, at most 2 dots per screen point. */
 const PV_GAP = 8, pvBASE = () => [4e6, 1.5e6, 0.8e6][PV.lite], pvBUDGET = () => PV.lite ? 4e6 : PV_IOS ? 12e6 : 24e6,
   pvDETPX = () => [6e6, 2.5e6, 1.5e6][PV.lite], pvAHEAD = () => PV.lite ? 0 : PV_IOS ? 0.75 : 1.5, pvDPR = () => Math.min(PV.lite ? 2 : 3, window.devicePixelRatio || 1);
+/* pictures inside a plan: iPhone Safari opens each one at full size before it can shrink it, so one huge picture (a photo
+   or scan placed on a sheet) can take more memory than the phone allows. Light mode 2 (the phone already closed the app on
+   this plan in light mode) leaves out pictures over this many dots
+   (16 million dots is about 64 MB opened) and says so; Open in another app still shows them. Level 0 (a computer): no limit. */
+const pvIMGMAX = () => [-1, -1, 16e6][PV.lite];
+/* the pictures in a PDF and their sizes, read straight from the file (a picture's size sits in plain text next to it) */
+function pvPics(data){ try { const t = new TextDecoder("latin1").decode(data), re = /\/Subtype\s*\/Image\b/g, L = []; let m;
+  while ((m = re.exec(t)) && L.length < 500){ const w = t.slice(Math.max(0, m.index - 400), m.index + 400), W = /\/Width\s+(\d+)/.exec(w), H = /\/Height\s+(\d+)/.exec(w);
+    if (W && H) L.push([+W[1], +H[1]]); }
+  L.sort((a, b) => b[0] * b[1] - a[0] * a[1]); return L; } catch(e){ return []; } }
 const PV_LITE = "jpb-pv-light";   /* {file id: 1 or 2} */
 const pvLiteOf = id => { try { const m = JSON.parse(localStorage.getItem(PV_LITE)) || {}; return Math.min(2, Math.max(0, +m[id] || 0)); } catch(e){ return 0; } };
 function pvLiteSet(id, lv){ try { const m = JSON.parse(localStorage.getItem(PV_LITE)) || {}; if (lv) m[id] = lv; else delete m[id]; localStorage.setItem(PV_LITE, JSON.stringify(m)); } catch(e){} }
@@ -2064,12 +2074,12 @@ const pvCancel = t => { if (t) try { t.cancel(); } catch(e){} };
    there next start: the app says so, logs it, and goes back to that job instead of Home. */
 const PV_LIVE = "jpb-pv-live";
 const pvLook = () => { const R = document.documentElement; return (R.dataset.skin || "hivis") + "/" + (R.dataset.theme || "?"); };
-function pvLive(on){ const c = PV.cur; try { if (on && c && $("jv-dlg").open) localStorage.setItem(PV_LIVE, JSON.stringify({t: Date.now(), id: c.id || "", job: c.job || "", name: String(c.name || "plan").slice(0, 60), look: pvLook(), stage: PV.stage, lite: PV.lite, mb: +((c.blob && c.blob.size || 0) / 1e6).toFixed(1)})); else localStorage.removeItem(PV_LIVE); } catch(e){} }
+function pvLive(on){ const c = PV.cur; try { if (on && c && $("jv-dlg").open) localStorage.setItem(PV_LIVE, JSON.stringify({t: Date.now(), id: c.id || "", job: c.job || "", name: String(c.name || "plan").slice(0, 60), look: pvLook(), stage: PV.stage, lite: PV.lite, mb: +((c.blob && c.blob.size || 0) / 1e6).toFixed(1), pic: PV.pic || ""})); else localStorage.removeItem(PV_LIVE); } catch(e){} }
 /* what the viewer is doing right now, kept in that note: if the phone closes the app, the next start knows the step */
 const pvStage = t => { PV.stage = t; if (!document.hidden) pvLive(true); };
 document.addEventListener("visibilitychange", () => pvLive(!document.hidden));
 addEventListener("pagehide", () => pvLive(false));
-function pvStop(){ PV.tok++; clearTimeout(PV.t); PV.q = []; PV.busy = 0; pvLive(false); PV.cur = null; PV.stage = "";
+function pvStop(){ PV.tok++; clearTimeout(PV.t); PV.q = []; PV.busy = 0; pvLive(false); PV.cur = null; PV.stage = ""; PV.pic = ""; PV.left = 0;
   PV.pg.forEach(p => { pvCancel(p.bt); pvCancel(p.dt); pvFree(p.base); p.el && p.el.querySelectorAll("canvas").forEach(pvFree); }); PV.pg = [];
   if (PV.task) PV.task.destroy().catch(() => {}); PV.task = null; PV.doc = null; }
 /* the plan's bytes, read fresh from storage every time it opens. iPhone Safari can refuse to read a file copy the app is
@@ -2083,8 +2093,10 @@ async function pvBytes(c){
 async function pvOpen(c){ pvStop(); const tok = PV.tok, B = $("jv-body"), N = $("jv-note");
   PV.cur = c; PV.liteRec = pvLiteOf(c.id); PV.lite = Math.max(PV_IOS ? 1 : 0, PV.liteRec); pvStage("reading the file");   /* iPhone and iPad: level 1 to start with */
   B.classList.add("jv-pdfv"); B.innerHTML = `<p class="jv-msg">Opening the PDF…</p>`;
-  try { const L = await pvLib(), data = await pvBytes(c); if (tok !== PV.tok) return; pvStage("opening the PDF");
-    PV.L = L; PV.task = L.getDocument({data, isEvalSupported: false, enableXfa: false, useSystemFonts: true, wasmUrl: pvURL("wasm/"), canvasMaxAreaInBytes: PV_IMG_BYTES});
+  try { const L = await pvLib(), data = await pvBytes(c); if (tok !== PV.tok) return;
+    const pics = pvPics(data), cap = pvIMGMAX(); PV.left = cap > 0 ? pics.filter(x => x[0] * x[1] > cap).length : 0;
+    PV.pic = pics.length ? `${pics.length} picture${pics.length > 1 ? "s" : ""}, biggest ${pics[0][0]}×${pics[0][1]}` : "no pictures"; pvStage("opening the PDF");
+    PV.L = L; PV.task = L.getDocument({data, isEvalSupported: false, enableXfa: false, useSystemFonts: true, wasmUrl: pvURL("wasm/"), canvasMaxAreaInBytes: PV_IMG_BYTES, maxImageSize: cap});
     const doc = await PV.task.promise; if (tok !== PV.tok) return; PV.doc = doc;
     const msg = B.querySelector(".jv-msg");
     for (let n = 1; n <= doc.numPages; n++){ const p = await doc.getPage(n); if (tok !== PV.tok) return; const v = p.getViewport({scale: 1}); PV.pg.push({n, p, w: v.width, h: v.height});
@@ -2114,7 +2126,7 @@ function pvZoom(s, cx, cy){ const B = $("jv-body"), W = B.querySelector(".pv-pag
 const pvSoon = (ms = 140) => { clearTimeout(PV.t); PV.t = setTimeout(pvDraw, ms); };
 function pvNum(){ const B = $("jv-body"), mid = B.scrollTop + B.clientHeight * .3, n = PV.pg.length; if (!n) return;   /* the page in the top third: what you're reading */
   const p = B.scrollTop + B.clientHeight >= B.scrollHeight - 2 && B.scrollTop > 0 ? PV.pg[n - 1] : PV.pg.find(p => p.el.offsetTop + p.ch >= mid) || PV.pg[n - 1];
-  $("jv-note").textContent = `${n > 1 ? `Page ${p.n} of ${n} · ` : ""}${PV.liteRec ? "light mode · " : ""}${PT.tool === "measure" ? "tap two points to measure · pinch to zoom" : "pinch or double-tap to zoom"}`; }
+  $("jv-note").textContent = `${n > 1 ? `Page ${p.n} of ${n} · ` : ""}${PV.liteRec ? "light mode · " : ""}${PV.left ? `${PV.left} big picture${PV.left > 1 ? "s" : ""} left out (Open in another app shows ${PV.left > 1 ? "them" : "it"}) · ` : ""}${PT.tool === "measure" ? "tap two points to measure · pinch to zoom" : "pinch or double-tap to zoom"}`; }
 function pvDraw(){ const B = $("jv-body"); if (!PV.doc || PV.hold || !B.querySelector(".pv-pages")) return;
   const H = B.clientHeight, top = B.scrollTop, bot = top + H, left = B.scrollLeft, right = left + B.clientWidth, mid = top + H / 2;
   const away = p => Math.max(0, p.el.offsetTop - mid, mid - p.el.offsetTop - p.ch);   /* how far a page is from the middle of the screen */
@@ -2832,10 +2844,10 @@ try { if (typeof drawNums === "function") drawNums(); } catch(e){}
 { let w = null; try { w = JSON.parse(localStorage.getItem(PV_LIVE)); localStorage.removeItem(PV_LIVE); } catch(e){}
   if (w && +w.t > Date.now() - 30 * 60e3){
     const k = store.get("jpb-pv-kills", null) || {n: 0}; k.n = (+k.n || 0) + 1; k.last = Date.now(); k.was = String(w.look || "?"); k.now = pvLook(); k.name = w.name;
-    k.stage = String(w.stage || "?").slice(0, 60); k.lite = +w.lite || 0; k.mb = +w.mb || 0; store.set("jpb-pv-kills", k);
+    k.stage = String(w.stage || "?").slice(0, 60); k.lite = +w.lite || 0; k.mb = +w.mb || 0; k.pic = String(w.pic || "").slice(0, 60); store.set("jpb-pv-kills", k);
     /* that plan opens lighter from now on (one step lighter each time, two steps at most) */
     const lv = w.id ? Math.min(2, (+w.lite || 0) + 1) : 0; if (w.id && lv > pvLiteOf(w.id)) pvLiteSet(w.id, lv);
-    try { (window.SCR_LOG = window.SCR_LOG || []).push(`restart with a plan open: ${w.name} (${k.mb} MB) while ${k.stage}, light mode ${k.lite} · look ${k.was} → ${k.now}`); } catch(e){}
+    try { (window.SCR_LOG = window.SCR_LOG || []).push(`restart with a plan open: ${w.name} (${k.mb} MB, ${k.pic || "pictures ?"}) while ${k.stage}, light mode ${k.lite} · look ${k.was} → ${k.now}`); } catch(e){}
     const j = jbD.jobs.find(x => x.id === w.job);
     setTimeout(() => { if (j && !location.hash.startsWith("#mine/jobs")){ JB.open = j.id; JB.stage = null; JB.person = null; JB.ent = null; location.hash = "#mine/jobs"; jbDraw(); }
       toast(`The phone closed the app while <b>${esc(w.name)}</b> was open (most likely it ran out of memory)${j ? `, so you're back in <b>${esc(j.name || "the job")}</b>` : ""}. ${w.id ? ` That plan now opens in <b>light mode</b> (a little less sharp, much less memory)${w.lite >= 2 ? `. It was already as light as it goes, so for now open it with <b>Open in another app</b>` : ""}.` : ""} If it keeps happening: <b>Settings → About → Screen log</b>.`, 11000); }, 700); } }
