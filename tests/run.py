@@ -45,6 +45,15 @@ TXT = "id=>{const e=document.getElementById(id); return e ? e.textContent.replac
 
 # page, [(box, value)], answer box, text the answer must contain, why
 CALCS = [
+ ("calc/grade", [("sl-run","3'"),("sl-pitch","0.0625")], "sl-ans", '3/16" fall', "3 ft × 1/16\"/ft = 0.1875 = 3/16 (at the 1/8 default it used to read 1/4: off by a third)"),
+ ("calc/grade", [("sl-run","1'"),("sl-pitch","0.0625")], "sl-ans", '1/16" fall', "1 ft × 1/16\"/ft = 1/16, not rounded up to 1/8"),
+ ("calc/layout", [("fi-expr","5'6\" - 1/16")], "fi-sub", "Exact 5' 5 15/16", "66 − 1/16 = 65 15/16 = 5' 5 15/16: the 1/16 you typed isn't lost to 1/8 rounding"),
+ ("calc/layout", [("fi-expr","12' / 5")], "fi-out", "2' 4 3/4", "144 ÷ 5 = 28.8 in = 2' 4.8 → 2' 4 3/4 at 1/8 (a spaced slash is divide)"),
+ ("calc/layout", [("fi-expr","10'/4")], "fi-out", "2' 6\"", "120 ÷ 4 = 30 in: a slash right after ' is divide"),
+ ("calc/layout", [("fi-expr","5 1/2 + 1/2")], "fi-out", '6"', "5 1/2 stays a fraction: 5.5 + 0.5 = 6"),
+ ("calc/layout", [("fi-expr","(5'+6) x 2")], "fi-out", "No brackets", "brackets get a plain message, not 'Can't read'"),
+ ("rough/vents", [("vs-drain","3"),("vs-len2","0")], "vs-ans2", "over 0 ft", "a 0 ft vent length is refused, like the stack vent box"),
+ ("calc/water", [("pf-start","60"),("pf-rise","1000")], "pf-out", "0 psi", "60 psi − 1000 ft × 0.433 is below zero: shows 0 psi, no flow, not a negative number"),
  ("calc/layout", [("ro-rise","12"),("ro-rise-f","0"),("ro-ang","45"),("ro-to","0"),("ro-to-f","0")], "ro-travel", "16.971", "45° travel = 12 × 1.4142"),
  ("calc/layout", [("ro-rise","66"),("ro-ang","45"),("ro-to","1"),("ro-to-f","8")], "ro-cut", "90 3/8", "66 × 1.4142 = 93.338, minus 2 × 1½ = 90.338 → 90 3/8"),
  ("calc/layout", [("ro-rise","10"),("ro-ang","22.5"),("ro-to","0"),("ro-to-f","0")], "ro-travel", "26.131", "22½° travel = 10 ÷ sin 22.5°"),
@@ -891,6 +900,32 @@ with sync_playwright() as pw:
     pg.evaluate("document.getElementById('set-scr').click()"); pg.wait_for_timeout(700)
     check("drawing sheet 2 of 10" in pg.evaluate("document.getElementById('toast').innerText"), "Screen log shows the step it was on when the phone closed it")
     pg.reload(); pg.wait_for_timeout(1500); check("closed the app" not in pg.evaluate("document.getElementById('toast').innerText"), "a normal start after that says nothing")
+    check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
+    ctx.close()
+    print("24. Saves stay safe: help fold, damaged photo, restore that doesn't fit")
+    ctx, pg = fresh()
+    ctx.add_init_script("if(!sessionStorage.s){sessionStorage.s=1;localStorage.setItem('jpb-jobs','{\"jobs\":[{\"id\":')}")   # jobs that don't read: the window is locked
+    open_book(pg); pg.evaluate("location.hash='#mine/jobs'"); pg.wait_for_timeout(400)
+    pg.evaluate("()=>{const d=document.createElement('details');d.dataset.help='1';d.innerHTML='<summary>Help</summary>x';document.getElementById('jb-body').appendChild(d);d.open=true}"); pg.wait_for_timeout(400)
+    check(pg.evaluate("localStorage.getItem('jpb-jobs')") == '{"jobs":[{"id":', "opening a help fold in a locked window doesn't overwrite jobs that didn't read")
+    check("Save that copy" in pg.evaluate("document.getElementById('toast').innerText"), "the lock message offers to save the set-aside copy")
+    with pg.expect_download(timeout=5000) as d: pg.evaluate("document.querySelector('[data-jb-unread]').click()")
+    check(d.value.suggested_filename == "handbook-jobs-unreadable.json", "and Save that copy downloads it")
+    ctx.close()
+    ctx, pg = fresh(); ctx.add_init_script("Object.defineProperty(navigator,'canShare',{value:undefined})")
+    ctx.add_init_script("if(!sessionStorage.s){sessionStorage.s=1;localStorage.setItem('jpb-jobs',%s)}" % json.dumps(json.dumps(one)))
+    open_book(pg)
+    pg.evaluate("""()=>new Promise(r=>{const q=indexedDB.open('jpb-files',1);q.onupgradeneeded=()=>q.result.createObjectStore('files',{keyPath:'id'}).createIndex('job','job');q.onerror=()=>r(0);q.onsuccess=()=>{const t=q.result.transaction('files','readwrite'),s=t.objectStore('files');
+      s.put({id:'ok1',job:'j1',kind:'photo',name:'a.png',type:'image/png',blob:new Blob(['png'],{type:'image/png'}),thumb:'',t:1});
+      s.put({id:'bad1',job:'j1',kind:'photo',name:'b.jpg',type:'image/jpeg',blob:null,thumb:'',t:2});t.oncomplete=()=>{q.result.close();r(1)}}})""")
+    with pg.expect_download(timeout=15000) as d: pg.evaluate("window.jbBackupAll()")
+    t = pg.evaluate("(document.getElementById('bk-status')||{}).innerText||''")
+    check(d.value.suggested_filename.endswith(".zip") and "1 photos" in t and "1 damaged photo" in t, f"one damaged photo is left out and named, the backup still works ({t[:90]})")
+    pg.evaluate("()=>{const o=Storage.prototype.setItem;window.__o=o;Storage.prototype.setItem=function(k,v){if(k==='jpb-x-big')throw new DOMException('full','QuotaExceededError');return o.call(this,k,v)}}")
+    before = pg.evaluate("localStorage.getItem('jpb-jobs')")
+    ok = pg.evaluate("""bkApply({'jpb-jobs':JSON.stringify({jobs:[],goal:8000,before:0}),'jpb-x-big':'1'})""")
+    pg.evaluate("()=>{Storage.prototype.setItem=window.__o;window.RESTORING=false}")
+    check(ok is False and pg.evaluate("localStorage.getItem('jpb-jobs')") == before, "a restore where any part doesn't fit puts everything back instead of saying Restored")
     check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
     ctx.close()
     print("23. The app never goes back to an older build (real offline helper on)")

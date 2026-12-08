@@ -41,10 +41,14 @@ let jbRev = jbRevGet();
 { const flush = () => { if (jbT){ clearTimeout(jbT); jbT = 0; try { jbSave(); } catch(e){} } if (jfNT && JF.noteFlush){ clearTimeout(jfNT); jfNT = 0; try { JF.noteFlush(); } catch(e){} } };
   document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); }); window.addEventListener("pagehide", flush); }   /* swiping the app away mid-typing used to lose the last half second */
 let jbLockT = 0;
-function jbLockSay(){ if (Date.now() - jbLockT < 20000) return; jbLockT = Date.now(); const why = JB_LOCK === "unreadable" ? "<b>Your saved jobs couldn't be read</b>, so nothing new saves until you restore a backup (Settings → Backup &amp; reset). A copy of what was there is set aside."
+function jbLockSay(){ if (Date.now() - jbLockT < 20000) return; jbLockT = Date.now(); const why = JB_LOCK === "unreadable" ? "<b>Your saved jobs couldn't be read</b>, so nothing new saves until you restore a backup (Settings → Backup &amp; reset). A copy of what was there is set aside: <button type=\"button\" class=\"linkish\" data-jb-unread>Save that copy</button> and send it to whoever helps you fix it."
     : "<b>My jobs changed in another window or tab.</b> Changes here won't save, so the other window's work isn't wiped.";
   toast(`${why} <button type="button" class="linkish" data-jb-reload>Reload</button>`, 15000); }
-document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-jb-reload]")) location.reload(); });
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-jb-reload]")) location.reload();
+  if (e.target.closest && e.target.closest("[data-jb-unread]")) try {   /* the set-aside copy of jobs that didn't read: newest one, as a file */
+    const k = Object.keys(localStorage).filter(x => x.startsWith("jpb-jobs-unreadable")).sort().pop(); if (!k) return toast("No set-aside copy on this phone.");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([localStorage.getItem(k)], {type: "application/json"})); a.download = "handbook-jobs-unreadable.json";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } catch(err){ toast("Couldn't save the copy: " + String(err && err.message || err).replace(/</g, "&lt;")); } });
 /* another window saved jobs: if nothing is half-typed here, pick up its copy (now, or when this window comes back to the front);
    if this window is mid-edit too, stop saving here and say so, so neither window's work gets wiped */
 let JB_STALE = false;
@@ -57,14 +61,13 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && JB
 function jbWrite(){ if (JB_LOCK || JB_STALE){ if (JB_STALE && !JB_LOCK) JB_LOCK = "other"; jbLockSay(); return false; }
   if (jbRevGet() !== jbRev){ JB_LOCK = "other"; jbLockSay(); return false; }
   localStorage.setItem("jpb-jobs", JSON.stringify(jbD)); jbRev++; try { localStorage.setItem(JB_REV, String(jbRev)); } catch(e){} return true; }
-let jbFull = false, jbFullT = 0;
 const jbSave = noCount => { clearTimeout(jbT); if (window.RESTORING) return; JB_IX = null; JB_AC = new WeakMap(); let ok = true; noCount = noCount === true && !jbDirty; jbDirty = false;   /* true: not a change (just opened a job), so it doesn't push toward the backup reminder */
-  try { if (!jbWrite()) return; } catch(e){ ok = false; }
+  try { if (!jbWrite()) return false; } catch(e){ ok = false; }
   try { if (typeof drawNums === "function") drawNums(); } catch(e){}   /* Contacts → My numbers lists job people too */
-  if (!ok && (!jbFull || Date.now() - jbFullT > 6e4)){ jbFullT = Date.now();   /* after this tap's own "Added" message, so that one can't cover it; again each minute it stays full */
+  if (!ok){   /* every failed save says so, after this tap's own "Added" message so that one can't cover it (it used to wait a minute, and a note added meanwhile looked saved) */
     setTimeout(() => toast("<b>Jobs didn't save:</b> this phone's space for them is full. Back up (Settings → Backup &amp; reset → Back up everything), then delete finished jobs.", 9000), 0); }
-  jbFull = !ok; if (ok && !noCount) try { localStorage.setItem("jpb-chg", String((+localStorage.getItem("jpb-chg") || 0) + 1)); } catch(e){}
-  IDX = null; try { homeDraw(); } catch(e){} };
+  if (ok && !noCount) try { localStorage.setItem("jpb-chg", String((+localStorage.getItem("jpb-chg") || 0) + 1)); } catch(e){}
+  IDX = null; try { homeDraw(); } catch(e){} return ok; };
 const jbBytes = () => { try { return (localStorage.getItem("jpb-jobs") || "").length; } catch(e){ return 0; } };
 const jbId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /* a drawing surface done with: shrink it to nothing now. iPhone Safari counts canvas memory until then and, past its cap, draws new photos, previews and markup blank */
@@ -1182,7 +1185,7 @@ function jnInsert(k){
 
 const B = $("jb-body");
 B.addEventListener("toggle", e => { const d = e.target; if (!d.matches || !d.matches("details[data-help]")) return; const v = d.open ? "open" : "shut";
-  if (jbD.fold["jn-help"] !== v){ jbD.fold["jn-help"] = v; store.set("jpb-jobs", jbD); } }, true);
+  if (jbD.fold["jn-help"] !== v){ jbD.fold["jn-help"] = v; jbSave(true); } }, true);   /* through jbSave, never straight to storage: a locked window (another tab, or jobs that didn't read) must not overwrite them */
 B.addEventListener("focusin", e => { if (e.target.classList.contains("jn-ta")){ jnTa = e.target; jnGrow(e.target); } });
 ["pointerdown", "mousedown"].forEach(ev => B.addEventListener(ev, e => { if (e.target.closest("[data-ins]")) e.preventDefault(); }));   /* keep the keyboard up */
 B.addEventListener("click", e => {
@@ -2600,32 +2603,37 @@ const jbBkDue = () => { if (!jbD.jobs.length) return false; const lb = +store.ge
 const jbLastBk = () => { const lb = +store.get("jpb-lastbk", 0);
   return (lb ? `Last backup: <b>${jbAgo(lb)}</b>. ` : "<b>No backup yet.</b> ") + "One file with your jobs, people, notes, settings, photos and files. Save it to iCloud Drive or Files so it's off this phone: deleting the app from the Home Screen deletes everything in it."; };
 async function jfPack(){
-  let L = []; try { L = await jfAll(); } catch(e){}
+  let L = [], skip = 0, warn = "";
+  try { const all = await jfAll(); L = all.filter(f => f && f.blob instanceof Blob); skip = all.length - L.length; }   /* iPhone can hand back an empty photo: leave it out instead of failing the whole backup */
+  catch(e){ warn = "<b>Photos and files couldn't be read, so this backup has jobs only.</b> Close the app fully, reopen it and back up again."; }
+  if (skip) warn = `<b>${skip} damaged photo${skip === 1 ? "" : "s"} or file${skip === 1 ? "" : "s"} couldn't be read and ${skip === 1 ? "was" : "were"} left out.</b> Everything else is in the backup.`;
   const man = L.map(f => ({id: f.id, job: f.job, s: f.s, jobName: (j0 => j0 ? jbName(j0) : "")(jbD.jobs.find(x => x.id === f.job)), kind: f.kind, name: f.name, type: f.type, note: f.note, t: f.t, thumb: f.thumb, del: f.del || 0, proof: f.proof || null, ed: f.ed || 0, pscale: f.pscale || null, pins: Array.isArray(f.pins) && f.pins.length ? f.pins : null,
     path: `files/${f.id}-${String(f.name).replace(/[^\w.\- ]+/g, "_").slice(-60)}`}));
   const zip = await jfZip([{name: "handbook-backup.json", blob: new Blob([bkDump()], {type: "application/json"})},
     {name: "manifest.json", blob: new Blob([JSON.stringify({app: "utah-plumbers-handbook-files", v: 1, made: new Date().toISOString(), files: man})])},
     ...L.map((f, i) => ({name: man[i].path, blob: f.blob}))]);
-  return {zip, n: L.length};
+  return {zip, n: L.length, warn};
 }
 async function jbBackupAll(){
   jbSave(); jfSay("Packing your backup…");
-  try { const {zip, n} = await jfPack(); JF.ready = new File([zip], `handbook-backup-${jbDay()}.zip`, {type: "application/zip"}); JF.readyN = n; await jbShareReady(true); }
+  try { const {zip, n, warn} = await jfPack(); JF.ready = new File([zip], `handbook-backup-${jbDay()}.zip`, {type: "application/zip"}); JF.readyN = n; JF.readyWarn = warn; await jbShareReady(true); }
   catch(e){ jfSay("Couldn't make the backup: " + (e && e.message || e), "err"); }
 }
 window.jbBackupAll = () => { JF.sayId = "bk-status"; jbBackupAll(); };   /* Settings → Backup uses it too */
 /* the same backup, locked with a password (Settings and My jobs) */
 async function jbBackupLocked(pw, sayId){
   JF.sayId = sayId || "jf-say"; jbSave(); jfSay("Packing and locking your backup…");
-  try { const {zip, n} = await jfPack(), txt = await LOCK.lock(zip, pw);
+  try { const {zip, n, warn} = await jfPack(), txt = await LOCK.lock(zip, pw); JF.readyWarn = warn;
     JF.ready = new File([txt], `handbook-backup-${jbDay()}-locked.json`, {type: "application/json"}); JF.readyN = n; await jbShareReady(true); }
   catch(e){ jfSay("Couldn't make the locked backup: " + (e && e.message || e), "err"); }
 }
 window.jbBackupLocked = jbBackupLocked;
 async function jbShareReady(first){
   const f = JF.ready; if (!f) return;
-  const done = how => { store.set("jpb-lastbk", Date.now()); store.set("jpb-chg", 0); JF.ready = null; const nj = jbD.jobs.length;
-    jfSay(`Backed up ${nj} job${nj === 1 ? "" : "s"}${JF.readyN ? ` and ${JF.readyN} photos & files` : ""} (${jfMB(f.size)}). ${how}`, "good"); try { homeDraw(); } catch(e){} jbReseat(); };
+  const done = how => { const w = JF.readyWarn || ""; JF.readyWarn = "";
+    if (!w || / damaged /.test(w)){ store.set("jpb-lastbk", Date.now()); store.set("jpb-chg", 0); }   /* a jobs-only backup doesn't count, so the reminder keeps asking */
+    JF.ready = null; const nj = jbD.jobs.length;
+    jfSay(`Backed up ${nj} job${nj === 1 ? "" : "s"}${JF.readyN ? ` and ${JF.readyN} photos & files` : ""} (${jfMB(f.size)}). ${how}${w ? " " + w : ""}`, w ? "err" : "good"); try { homeDraw(); } catch(e){} jbReseat(); };
   if (navigator.canShare && navigator.canShare({files: [f]})){
     try { await navigator.share({files: [f]}); done("Keep it in iCloud Drive or Files."); return; }
     catch(e){
@@ -2792,10 +2800,11 @@ function jbBinPurge(all, keepHrs){
   jbD.bin = jbD.bin.filter(b => !gone.includes(b)); jbBinOut(gone.map(b => b.id));
   const hrsGone = gone.filter(b => b.kind === "job" && !jbD.jobs.some(j => j.id === b.item.id)).reduce((n, b) => n + (b.item.hrs || []).reduce((m, h) => m + (+h.h || 0), 0), 0);
   if (hrsGone && keepHrs !== false) jbD.before = Math.round(((+jbD.before || 0) + hrsGone) * 100) / 100;   /* gone for good: its hours move into "Hours before this app" so the license total stays */
+  if (!jbSave()) return 0;   /* didn't save (another window, or storage full): keep the photos, so nothing is half-deleted */
   /* now its photos go, unless that job is back in the list (never erase a live job's photos) */
   gone.filter(b => b.kind === "job" && !jbD.jobs.some(j => j.id === b.item.id)).forEach(b => jfAll(b.item.id).then(L => Promise.all(L.map(f => jfDel(f.id)))).catch(() => {}));
   gone.filter(b => b.kind === "file").forEach(b => jfTx("readonly", s => s.get(b.item.id)).then(f => { if (f && f.del) return jfDel(f.id); }).catch(() => {}));   /* only if still marked deleted */
-  jbSave(); return gone.length;
+  return gone.length;
 }
 function jbBinRestore(id, quiet){
   const b = jbD.bin.find(x => x.id === id); if (!b) return false; const it = b.item, say = m => { if (!quiet) toast(m); return false; };
