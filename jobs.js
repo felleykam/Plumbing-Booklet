@@ -173,7 +173,7 @@ function jbClean(){
   jbD.tech = isO(jbD.tech) ? Object.fromEntries(["n", "lic", "co", "ph"].map(k => [k, str(jbD.tech[k]).slice(0, 80)])) : {};
   if (jbD.rpre != null){ const seen = new Set(); jbD.rpre = arrO(jbD.rpre).map(p => ({n: str(p.n).replace(/[\[\]|]/g, "").trim().slice(0, 40), f: [...new Set((Array.isArray(p.f) ? p.f : []).filter(x => typeof x === "string" || typeof x === "number").map(x => String(x).trim().slice(0, 40)).filter(Boolean))].slice(0, 30)}))
     .filter(p => p.n && !seen.has(p.n.toLowerCase()) && seen.add(p.n.toLowerCase())).slice(0, 30); if (!jbD.rpre.length) delete jbD.rpre; }   /* your room presets, if any */
-  jbD.rules = str(jbD.rules); jbD.jnFull = jbD.jnFull === true; if (jbD.hrsOn !== true) delete jbD.hrsOn; if (jbD.proof != null && (typeof jbD.proof !== "object" || Array.isArray(jbD.proof))) delete jbD.proof; if (jbD.rep != null && !isO(jbD.rep)) delete jbD.rep;   /* read through jfPS(), which keeps only known values */ if (jbD.peeked !== 1) delete jbD.peeked; if (!["new", "stage", "tag", "day"].includes(jbD.jnView)) delete jbD.jnView;
+  jbD.rules = str(jbD.rules); jbD.jnFull = jbD.jnFull === true; if (jbD.hrsOn !== true) delete jbD.hrsOn; if (jbD.proof != null && (typeof jbD.proof !== "object" || Array.isArray(jbD.proof))) delete jbD.proof; if (jbD.rep != null && !isO(jbD.rep)) delete jbD.rep; if (jbD.cam != null && !isO(jbD.cam)) delete jbD.cam;   /* read through jfPS(), which keeps only known values */ if (jbD.peeked !== 1) delete jbD.peeked; if (!["new", "stage", "tag", "day"].includes(jbD.jnView)) delete jbD.jnView;
   if (jbD.tpl != null && !isO(jbD.tpl)) jbD.tpl = {}; if (jbD.tpl) Object.keys(jbD.tpl).forEach(k => { if (!JB_SNAME[k] || !Array.isArray(jbD.tpl[k])) delete jbD.tpl[k]; else jbD.tpl[k] = [...new Set(jbD.tpl[k].filter(x => typeof x === "string" || typeof x === "number").map(str).filter(Boolean))]; });   /* words only, each once */
   jbD.subs = Array.isArray(jbD.subs) ? jbD.subs.filter(isO) : []; jbD.subs.forEach(x => { if (!JB_ICONS.includes(x.icon)) x.icon = ""; });   /* a null sub can't crash My jobs */
   ['stageCol', 'tagCol'].forEach(k => { const o = isO(jbD[k]) ? jbD[k] : {}; jbD[k] = {}; Object.keys(o).forEach(x => { if (JB_PAL.includes(o[x])) jbD[k][x] = o[x]; }); });
@@ -495,22 +495,26 @@ const jbTechHtml = () => { const T = jbD.tech || {}, f = (k, label, ph, type = "
 /* Proof photo settings: every switch, with a live preview of the stamp on a sample photo */
 const JF_PSL = [["time", "Date & time", "Strongly recommended: without it a proof photo proves very little."], ["job", "Job name"], ["addr", "Address"], ["stage", "Stage"],
   ["item", "Checklist or punch item", "When the photo checks one off."], ["by", "Your name, company, phone", "From Technician (you) above."], ["gps", "GPS coordinates", "Printed on the photo. Needs Record location on."]];
-const jfPSHtml = () => { const ps = jfPS(), seg = (k, opts) => `<div class="seg jb-seg" role="group" aria-label="${k}">${opts.map(([v, t]) => `<button type="button" data-psv="${k}|${v}" aria-pressed="${ps[k] === v}">${t}</button>`).join("")}</div>`,
+const JF_CAML = [["time", "Date & time", "Strongly recommended: without it a proof photo proves very little."], ["job", "Label", "What or where, typed above the camera button."],
+  ["by", "Your name, company, phone", "From My jobs → Settings → Technician (you)."], ["gps", "GPS coordinates", "Printed on the photo. Needs Record location on."]];
+const jfPSId = w => w === "cam" ? "cam-ps" : "jf-ps", jfPSL = w => w === "cam" ? JF_CAML : JF_PSL;
+const jfPSSum = w => { const ps = jfPS(w); return `${w === "cam" ? "Stamp settings" : "Proof photos"} · ${jfPSL(w).filter(([k]) => ps.show[k]).length + (ps.custom.trim() ? 1 : 0)} lines · ${ps.gps ? "location on" : "location off"}`; };
+const jfPSHtml = w => { const ps = jfPS(w), I = jfPSId(w), seg = (k, opts) => `<div class="seg jb-seg" role="group" aria-label="${k}">${opts.map(([v, t]) => `<button type="button" data-psv="${k}|${v}" aria-pressed="${ps[k] === v}">${t}</button>`).join("")}</div>`,
     chk = (path, on, label, sub) => `<label class="jb-chk jf-psc"><input type="checkbox" data-ps="${path}"${on ? " checked" : ""}><span>${label}${sub ? `<small>${sub}</small>` : ""}</span></label>`;
-  return `<details class="explain jb-fold jb-rulesd" id="jf-ps"${JB.psOpen ? " open" : ""}><summary>Proof photos · ${JF_PSL.filter(([k]) => ps.show[k]).length + (ps.custom.trim() ? 1 : 0)} lines · ${ps.gps ? "location on" : "location off"}</summary><div>
-  <p class="jn-prevh">Preview</p><img id="jf-psprev" class="jf-psprev" alt="Preview of the stamp on a sample photo">
-  <p class="jn-prevh">Printed on the photo</p>${JF_PSL.map(([k, t, sub]) => chk("show." + k, ps.show[k], t, sub)).join("")}
-  <div class="calc"><label for="jf-pscu" class="wide">Your own line <i>(optional, on every proof photo)</i><input id="jf-pscu" data-ps="custom" type="text" maxlength="60" autocomplete="off" value="${esc(ps.custom)}" placeholder="Permit # or your company tag"></label></div>
+  return `<details class="explain jb-fold jb-rulesd" id="${I}"${JB[w === "cam" ? "camPsOpen" : "psOpen"] ? " open" : ""}><summary>${jfPSSum(w)}</summary><div>
+  <p class="jn-prevh">Preview</p><img id="${I}prev" class="jf-psprev" alt="Preview of the stamp on a sample photo">
+  <p class="jn-prevh">Printed on the photo</p>${jfPSL(w).map(([k, t, sub]) => chk("show." + k, ps.show[k], t, sub)).join("")}
+  <div class="calc"><label for="${I}cu" class="wide">Your own line <i>(optional, on every proof photo)</i><input id="${I}cu" data-ps="custom" type="text" maxlength="60" autocomplete="off" value="${esc(ps.custom)}" placeholder="Permit # or your company tag"></label></div>
   <p class="jn-prevh">Where</p>${seg("pos", [["under", "Under the photo"], ["on", "On the photo"]])}
   <p class="note">Under keeps the whole picture clear. On the photo lays a see-through band across the bottom.</p>
   <p class="jn-prevh">Size</p>${seg("size", [["s", "Small"], ["m", "Medium"], ["l", "Large"]])}
   <p class="jn-prevh">Look</p>${seg("look", [["dark", "Dark"], ["light", "Light"], ["hivis", "Hi-vis"]])}
   <p class="jn-prevh">Location</p>${chk("gps", ps.gps, "Record location with proof photos", "Off: the app never asks for your location, and the photo and card say Location off.")}
   <p class="jn-prevh">Proof card</p>${chk("card.gps", ps.card.gps, "Show where it was taken (GPS and a Maps link)")}${chk("card.fp", ps.card.fp, "Show the fingerprint", "A code that proves the photo hasn't been edited since it was stamped.")}
-  <p class="note">These change new proof photos and every proof card you make from now on. Photos already taken keep their stamp: it's part of the picture.</p>
+  <p class="note">These change new ${w === "cam" ? "Proof camera photos" : "proof photos on jobs"} and every proof card you make from now on${w === "cam" ? " (job proof photos have their own settings in My jobs → Settings)" : " (the Proof camera has its own)"}. Photos already taken keep their stamp: it's part of the picture.</p>
   <div class="set-btns"><button type="button" class="btn ghost" data-a="ps-reset">Back to the defaults</button></div></div></details>`; };
-async function jfPSPreview(){ const im = $("jf-psprev"); if (!im) return; const ps = jfPS(), W = 900, H = 600, c = document.createElement("canvas"), j = jbPickJobs()[0] || {};
-  const P = {at: Date.now(), job: j.name ? jbName(j) : "Lot 121", addr: (j.a || "").trim() || "1209 W Bainbridge Dr", stage: "Top-out", item: "Nail plates on every stud hole", tech: jbTechPub() || "Your name · Your company", lat: 40.3916, lon: -111.8508, acc: 6};
+async function jfPSPreview(w){ const im = $(jfPSId(w) + "prev"); if (!im) return; const ps = jfPS(w), W = 900, H = 600, c = document.createElement("canvas"), j = jbPickJobs()[0] || {};
+  const P = {at: Date.now(), job: w === "cam" ? ps.label.trim() || "Lot 121 water heater" : j.name ? jbName(j) : "Lot 121", addr: (j.a || "").trim() || "1209 W Bainbridge Dr", stage: "Top-out", item: "Nail plates on every stud hole", tech: jbTechPub() || "Your name · Your company", lat: 40.3916, lon: -111.8508, acc: 6};
   const band = jfStampLayout(W, jfStampLines(P, ps), ps), on = band.on && band.h < H * .6; c.width = W; c.height = H + (on ? 0 : band.h); const x = c.getContext("2d");
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#c9b79c"); g.addColorStop(1, "#8f8270"); x.fillStyle = g; x.fillRect(0, 0, W, H);   /* a stand-in wall: studs and a pipe */
   x.fillStyle = "#d8c39a"; for (let i = 60; i < W; i += 180) x.fillRect(i, 0, 40, H); x.fillStyle = "#9aa3ab"; x.fillRect(0, H * .45, W, 34); x.fillStyle = "#e33"; x.fillRect(W * .62, 0, 26, H);
@@ -1404,21 +1408,25 @@ B.addEventListener("click", e => { const x = e.target.closest("[data-jnx]"), m =
   if (!x) return; const id = x.dataset.jnx; JN_OPENED.has(id) ? JN_OPENED.delete(id) : JN_OPENED.add(id); jbDraw();
   const f = B.querySelector(`[data-jnx="${CSS.escape(id)}"]`); if (f) f.focus({preventScroll: true}); });
 /* Proof photo settings: saved as you change them; only the preview and the summary redraw, so the page doesn't jump */
-{ const set = (path, v) => { const o = Object.assign({}, jfPS()); const [a, b] = path.split("."); if (b) o[a] = Object.assign({}, o[a], {[b]: v}); else o[a] = v; jbD.proof = o; jbSave(); };
-  const after = () => { jfPSPreview(); const d = $("jf-ps"), ps = jfPS(); if (d) d.querySelector("summary").textContent = `Proof photos · ${JF_PSL.filter(([k]) => ps.show[k]).length + (ps.custom.trim() ? 1 : 0)} lines · ${ps.gps ? "location on" : "location off"}`; };
-  B.addEventListener("change", e => { const t = e.target; if (!t.dataset || !t.dataset.ps || t.dataset.ps === "custom") return;
+/* w: "proof" for job proof photos (in My jobs → Settings), "cam" for the Proof camera's own (on its page, root R) */
+function jfPSWire(R, w){ const I = jfPSId(w), K = w === "cam" ? "cam" : "proof", OPEN = w === "cam" ? "camPsOpen" : "psOpen";
+  const set = (path, v) => { const o = Object.assign({}, jfPS(w)); const [a, b] = path.split("."); if (b) o[a] = Object.assign({}, o[a], {[b]: v}); else o[a] = v; jbD[K] = o; jbSave(); };
+  const after = () => { jfPSPreview(w); const d = $(I); if (d) d.querySelector("summary").textContent = jfPSSum(w); };
+  R.addEventListener("change", e => { const t = e.target; if (!t.dataset || !t.dataset.ps || t.dataset.ps === "custom" || !t.closest("#" + I)) return;
     set(t.dataset.ps, t.checked ? 1 : 0);
-    if (t.dataset.ps === "show.gps" && t.checked && !jfPS().gps){ set("gps", 1); const g = B.querySelector('[data-ps="gps"]'); if (g) g.checked = true; toast("Turned Record location on too: GPS can't print without it.", 2600); }
-    if (t.dataset.ps === "gps" && !t.checked && jfPS().show.gps){ set("show.gps", 0); const g = B.querySelector('[data-ps="show.gps"]'); if (g) g.checked = false; }
+    if (t.dataset.ps === "show.gps" && t.checked && !jfPS(w).gps){ set("gps", 1); const g = R.querySelector(`#${I} [data-ps="gps"]`); if (g) g.checked = true; toast("Turned Record location on too: GPS can't print without it.", 2600); }
+    if (t.dataset.ps === "gps" && !t.checked && jfPS(w).show.gps){ set("show.gps", 0); const g = R.querySelector(`#${I} [data-ps="show.gps"]`); if (g) g.checked = false; }
     if (t.dataset.ps === "show.time" && !t.checked) toast("Date & time is off. A proof photo without the time proves a lot less.", 3200);
     after(); });
-  B.addEventListener("input", e => { if (e.target.id !== "jf-pscu") return; set("custom", e.target.value.slice(0, 60)); after(); });
-  B.addEventListener("click", e => { const b = e.target.closest("[data-psv]"); if (b){ const [k, v] = b.dataset.psv.split("|"); set(k, v);
+  R.addEventListener("input", e => { if (e.target.id !== I + "cu") return; set("custom", e.target.value.slice(0, 60)); after(); });
+  R.addEventListener("click", e => { const b = e.target.closest(`#${I} [data-psv]`); if (b){ const [k, v] = b.dataset.psv.split("|"); set(k, v);
       b.parentElement.querySelectorAll("[data-psv]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); after(); return; }
-    if (e.target.closest('[data-a="ps-reset"]') && jbAsk("Put proof photo settings back to the defaults?")){ delete jbD.proof; jbSave(); JB.psOpen = true; jbDraw(); toast("Back to the defaults.", 1600); } });
-  B.addEventListener("toggle", e => { if (e.target.id !== "jf-ps") return; JB.psOpen = e.target.open; if (e.target.open) jfPSPreview(); }, true);
-  new MutationObserver(() => { const d = $("jf-ps"); if (d && d.open && !$("jf-psprev").src) jfPSPreview(); }).observe(B, {childList: true});
+    if (e.target.closest(`#${I} [data-a="ps-reset"]`) && jbAsk(w === "cam" ? "Put the Proof camera's stamp settings back to the defaults? Your label stays." : "Put proof photo settings back to the defaults?")){
+      const keep = w === "cam" ? jfPS("cam").label : ""; delete jbD[K]; if (keep) jbD.cam = {label: keep}; jbSave(); JB[OPEN] = true; w === "cam" ? camDraw() : jbDraw(); toast("Back to the defaults.", 1600); } });
+  R.addEventListener("toggle", e => { if (e.target.id !== I) return; JB[OPEN] = e.target.open; if (e.target.open) jfPSPreview(w); }, true);
+  new MutationObserver(() => { const d = $(I); if (d && d.open && !$(I + "prev").src) jfPSPreview(w); }).observe(R, {childList: true});
 }
+jfPSWire(B, "proof");
 /* Report settings: saved as you change them; a report already made for sending is dropped, since it no longer matches */
 { const set = (path, v) => { const o = JSON.parse(JSON.stringify(jbRS())); const [a, b] = path.split("."); if (b) o[a][b] = v; else o[a] = v; jbD.rep = o; jbSave(); };
   const after = () => { const d = $("jb-rs"); if (d) d.querySelector("summary").textContent = jbRSSum(); if (JF.rep){ JF.rep = null; JB.rsOpen = true; jbDraw(); } };
@@ -1647,7 +1655,8 @@ window.jobsToday = () => {
 window.jobsHome = () => {
   if (!(nav.group === "mine" && nav.sub === "jobs")) jbTidy(true);   /* away from My jobs: a blank new job doesn't sit on Home */
   const tj = jbToday(), open = jbD.jobs.filter(j => j.st === "open" && !jbArch(j) && (!tj || j.id !== tj.id)).sort((a, b) => (b.pin - a.pin) || b.t - a.t).slice(0, 3), H = jbHours();
-  return `<p class="card-h">${tj ? "Other jobs" : "My jobs"} <button type="button" class="linkish" data-hj="all">All</button> <button type="button" class="linkish" data-hj="new">+ New</button></p>`
+  return `<div class="set-btns"><button type="button" class="btn ghost" data-hj="cam">📷 Proof photo</button></div>`
+    + `<p class="card-h">${tj ? "Other jobs" : "My jobs"} <button type="button" class="linkish" data-hj="all">All</button> <button type="button" class="linkish" data-hj="new">+ New</button></p>`
     + (open.length ? `<div class="jb-list jb-mini">${open.map(j => jbRow(j, "data-hj")).join("")}</div>`
       : tj ? "" : `<p class="note"><button type="button" class="linkish" data-hj="new">Add a job</button>: a timeline from Underground to Final, with the blanks ready to fill in.</p>`)
     + (H.wk && jbHrsOn() ? `<p class="note">${jbHr(H.today)} hr today · ${jbHr(H.wk)} hr this week · ${jbHr(H.all + (+jbD.before || 0))} toward license</p>` : "")
@@ -1658,6 +1667,7 @@ window.jobsHome = () => {
     + (jbBkDue() ? `<button type="button" class="renew-line" data-hj="backup"><b>${+store.get("jpb-lastbk", 0) ? "Last backup " + jbAgo(+store.get("jpb-lastbk", 0)) : "No backup yet"}</b> · Back up now ›</button>` : "");
 };
 $("home-body").addEventListener("click", e => { const b = e.target.closest("[data-hj]"); if (!b) return; const k = b.dataset.hj;
+  if (k === "cam"){ camOpen(); return; }   /* straight to the camera, on this tap; the photo goes to Mine → Proof camera */
   JF.n = 0; JB.edit = null; JB.person = null; JB.ent = null; JB.hist = []; JB.stage = null; JB.view = "jobs";
   if (k === "backup"){ JB.open = null; JB.view = "set"; go("mine", "jobs"); jbDraw(); const h = $("jb-bk"); if (h) h.scrollIntoView({block: "start"}); JF.sayId = "jf-say"; jbBackupAll(); return; }
   const [act, id] = k.includes(":") ? k.split(":") : ["", k];
@@ -1701,6 +1711,7 @@ const jfDel = id => jfTx("readwrite", s => s.delete(id));
 const jfSel = () => JF.fltJob === JB.open && JF.flt ? JF.flt : JB.stage;
 const jfStage = () => { const k = jfSel(), j = jbCur(); return k !== "all" && j && jbStages(j).some(([x]) => x === k) ? k : JB.stage; };   /* where a new photo goes */
 async function jfDraw(job){
+  if (job === JF_CAM){ camGrid(); return; }
   let L; try { L = await jfAll(job); } catch(e){ const p = $("jf-photos"); if (p) p.innerHTML = `<p class="note">This browser won't store photos here.</p>`; return; }
   const j = jbCur(); if (!j || JB.open !== job || JB.person || JB.ent) return;
   L = L.filter(f => !f.del); L.sort((a, b) => a.t - b.t); JF.n = L.length;
@@ -1718,14 +1729,15 @@ async function jfDraw(job){
     || "";
 }
 /* photos and files sorted by where they stand: on a job, in Recently deleted (on their own or with a deleted job), or with no job at all */
-const jfSortOut = L => { const live = new Set(jbD.jobs.map(j => j.id)), binned = new Set(jbD.bin.filter(b => b.kind === "job").map(b => b.item.id)), o = {live: [], gone: [], none: []};
-  L.forEach(f => (f.del || binned.has(f.job) && !live.has(f.job) ? o.gone : live.has(f.job) ? o.live : o.none).push(f)); return o; };
+const jfSortOut = L => { const live = new Set(jbD.jobs.map(j => j.id)), binned = new Set(jbD.bin.filter(b => b.kind === "job").map(b => b.item.id)), o = {live: [], gone: [], none: [], cam: []};
+  L.forEach(f => (f.del || binned.has(f.job) && !live.has(f.job) ? o.gone : live.has(f.job) ? o.live : f.job === JF_CAM ? o.cam : o.none).push(f)); return o; };
 const jfSize = A => A.reduce((n, f) => n + (f.blob ? f.blob.size : 0), 0);
 /* Jobs settings → Backup: what's on this phone, and photos that belong to no job (never removed on their own: see jfSweep) */
 function jfUse(){
   Promise.all([jfAll(), navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().catch(() => null) : null]).then(([L, est]) => { const u = $("jf-use"); if (!u) return;
     const o = jfSortOut(L), pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`, out = [];
     if (o.live.length) out.push(`On your jobs: ${pl(o.live.length, "photo or file")}, about ${jfMB(jfSize(o.live))}. They're in the backup too.`);
+    if (o.cam.length) out.push(`In the Proof camera: ${pl(o.cam.length, "photo")}, about ${jfMB(jfSize(o.cam))}. They're in the backup too.`);
     if (o.gone.length) out.push(`In Recently deleted: ${o.gone.length}, about ${jfMB(jfSize(o.gone))}. They clear themselves after 30 days.`);
     if (est && est.usage) out.push(`Everything the app keeps on this phone (the phone's estimate): about ${jfMB(est.usage)}.`);
     u.innerHTML = out.map(esc).join("<br>") + (o.none.length ? `${out.length ? "<br>" : ""}<b>${pl(o.none.length, "photo or file")} with no job</b>, about ${esc(jfMB(jfSize(o.none)))}. <button type="button" class="linkish" data-a="jf-orph">Delete them…</button>` : ""); }).catch(() => {});
@@ -1737,13 +1749,13 @@ function jfUse(){
 const JF_GONE_MS = 31 * 864e5;
 setTimeout(() => jfAll().then(L => Promise.all(L.filter(f => +f.del > 0 && Date.now() - +f.del > JF_GONE_MS).map(f => jfDel(f.id).catch(() => {})))).catch(() => {}), 8000);
 /* one decode, two JPEGs: about 1600 px for the record, 240 px for the grid. The browser applies the phone's rotation. */
-async function jfImg(file, stamp){
+async function jfImg(file, stamp, ps = jfPS()){
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("decode")); i.src = url; });
     const draw = (max, q, lines) => new Promise((ok, no) => {
       const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
-      const W = Math.max(1, Math.round(img.naturalWidth * k)), H = Math.max(1, Math.round(img.naturalHeight * k)), band = lines ? jfStampLayout(W, lines) : null;
+      const W = Math.max(1, Math.round(img.naturalWidth * k)), H = Math.max(1, Math.round(img.naturalHeight * k)), band = lines ? jfStampLayout(W, lines, ps) : null;
       const on = band && band.on && band.h < H * .6;   /* "on the photo" only when the stamp leaves most of the picture clear */
       c.width = W; c.height = H + (band && !on ? band.h : 0);
       const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0, W, H); if (band) jfStampDraw(ctx, W, on ? H - band.h : H, band);
@@ -1765,7 +1777,7 @@ const jfGeo = () => new Promise(ok => {
 });
 /* with location already allowed, start the GPS fix on the tap so it's ready when the camera closes; otherwise ask after the photo,
    so the "Allow location" box doesn't fight the camera */
-const jfGeoWarm = () => { if (!jfPS().gps) return; if (navigator.permissions) navigator.permissions.query({name: "geolocation"}).then(s => { if (s.state === "granted") jfGeoP = jfGeo(); }).catch(() => {}); };
+const jfGeoWarm = w => { if (!jfPS(w).gps) return; if (navigator.permissions) navigator.permissions.query({name: "geolocation"}).then(s => { if (s.state === "granted") jfGeoP = jfGeo(); }).catch(() => {}); };
 document.addEventListener("click", e => { if (!e.target.closest("#jf-proof-l") || !navigator.permissions) return;
   navigator.permissions.query({name: "geolocation"}).then(s => { if (s.state === "granted") jfGeoP = jfGeo(); }).catch(() => {}); });
 const jfThumbOk = t => typeof t === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(t);   /* a thumbnail is only ever a plain image */
@@ -1776,10 +1788,14 @@ const jfLL = p => `${Math.abs(p.lat).toFixed(5)}° ${p.lat >= 0 ? "N" : "S"}, ${
 /* proof photo settings (Jobs settings → Proof photos): what prints on the photo, where, how big, what colors, whether the
    phone's location is recorded at all, and what goes on the proof card. The full record is still saved with every photo. */
 const JF_PS0 = {show: {time: 1, job: 1, addr: 1, stage: 1, item: 1, by: 1, gps: 0}, custom: "", pos: "under", size: "m", look: "dark", gps: 1, card: {gps: 1, fp: 1}};
-const jfPS = () => { const o = jbD.proof && typeof jbD.proof === "object" ? jbD.proof : {}, b = (v, d) => v === 0 || v === 1 ? v : d;
-  return {show: Object.fromEntries(Object.entries(JF_PS0.show).map(([k, d]) => [k, b((o.show || {})[k], d)])), custom: String(o.custom || "").slice(0, 60),
+/* the Proof camera (Mine → Proof camera) has its own copy of these settings in jbD.cam, and keeps its photos in the same store
+   as job photos, filed under JF_CAM in place of a job until one is moved into a job. Its "job" line is the label typed on its page. */
+const JF_CAM = "_cam";
+const JF_CAM0 = {show: {time: 1, job: 1, addr: 0, stage: 0, item: 0, by: 1, gps: 1}, custom: "", pos: "under", size: "m", look: "dark", gps: 1, card: {gps: 1, fp: 1}};
+const jfPS = w => { const cam = w === "cam", D = cam ? JF_CAM0 : JF_PS0, src = cam ? jbD.cam : jbD.proof, o = src && typeof src === "object" && !Array.isArray(src) ? src : {}, b = (v, d) => v === 0 || v === 1 ? v : d;
+  return Object.assign({show: Object.fromEntries(Object.entries(D.show).map(([k, d]) => [k, b((o.show || {})[k], d)])), custom: String(o.custom || "").slice(0, 60),
     pos: o.pos === "on" ? "on" : "under", size: ["s", "m", "l"].includes(o.size) ? o.size : "m", look: ["dark", "light", "hivis"].includes(o.look) ? o.look : "dark",
-    gps: b(o.gps, 1), card: {gps: b((o.card || {}).gps, 1), fp: b((o.card || {}).fp, 1)}}; };
+    gps: b(o.gps, D.gps), card: {gps: b((o.card || {}).gps, 1), fp: b((o.card || {}).fp, 1)}}, cam ? {label: String(o.label || "").slice(0, 60)} : {}); };
 const JF_LOOK = {dark: {bg: "#111417", fg: "#ffffff", sub: "#c9d1d6", bar: "#c8ff00"}, light: {bg: "#ffffff", fg: "#111111", sub: "#444444", bar: "#111111"}, hivis: {bg: "#c8ff00", fg: "#000000", sub: "#1a1a1a", bar: "#000000"}};
 const jfStampLines = (P, ps = jfPS()) => { const S = ps.show, gps = Number.isFinite(+P.lat) && Number.isFinite(+P.lon);
   return [S.time ? (P.late ? "Stamped " : "") + jfWhen(P.at) : "",
@@ -1836,6 +1852,62 @@ async function jfProof(file, link){
     catch(e2){ toast("Couldn't save the photo: the phone may be out of space. Try again after freeing some.", 5000); } }
   const inp = $("jf-proof"); if (inp) inp.value = ""; jbReseat();
 }
+/* ---- Proof camera (Mine → Proof camera, and 📷 Proof photo on Home): a stamped proof photo with no job needed. It uses its own
+   stamp settings and label, stays in the camera's own photos, and can be moved into a job later with its stamp, record and
+   fingerprint unchanged. The camera input lives on the page itself, never redrawn, so the photo still arrives if Home or this
+   page redrew while the camera was open. */
+{ const i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; i.setAttribute("capture", "environment"); i.id = "cam-in"; i.hidden = true; i.setAttribute("aria-label", "Take a proof photo"); document.body.appendChild(i);
+  i.addEventListener("change", () => { const f = i.files[0]; i.value = ""; if (f) camShoot(f); }); }
+let camT = 0;
+const camOpen = () => { if (camT){ clearTimeout(camT); camT = 0; jbSave(true); } jfGeoWarm("cam"); const i = $("cam-in"); if (i) i.click(); };   /* on the same tap, so iPhone opens the camera */
+window.camOpen = camOpen;
+async function camShoot(file){
+  const ps = jfPS("cam"); toast(ps.gps ? "Getting the GPS fix and stamping the photo…" : "Stamping the photo…", 25000);
+  const now = Date.now(), ft = +file.lastModified || 0, fresh = ft > 0 && Math.abs(now - ft) < 10 * 60e3;   /* straight from the camera, or an older picture */
+  let geo = !ps.gps ? {err: "Location is off in the Proof camera's stamp settings."} : await (jfGeoP || jfGeo()); jfGeoP = null;
+  if (geo.gat && Date.now() - geo.gat > 120e3) geo = await jfGeo();
+  const P = Object.assign({at: fresh ? ft : now, late: !fresh && ft > 0, ft, tz: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || "", cam: 1}, ps.label.trim() ? {job: ps.label.trim()} : {},
+    jbTechPub() ? {tech: jbTechPub()} : {}, String((jbD.tech || {}).lic || "").trim() ? {lic: String(jbD.tech.lic).trim()} : {}, geo.err ? {gpsErr: geo.err} : geo);
+  const nm = `proof-${jbDay(new Date(P.at))}-${new Date(P.at).toTimeString().slice(0, 8).replace(/:/g, "")}`;
+  try {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    const x = await jfImg(file, jfStampLines(P, ps), ps); P.hash = await jfHash(x.big);
+    await jfPut({id: jbId(), job: JF_CAM, kind: "photo", name: nm + ".jpg", type: "image/jpeg", blob: x.big, thumb: x.thumb, note: "", t: Date.now(), proof: P});
+    toast((!ps.gps ? "Proof photo saved." : geo.err ? `Saved and stamped. <b>No GPS:</b> ${esc(geo.err)}` : `Proof photo saved · GPS ±${P.acc} m.`) + " It's in Mine → Proof camera.", geo.err && ps.gps ? 6000 : 2600);
+  } catch(e){
+    try { P.unstamped = true; P.hash = await jfHash(file);
+      await jfPut({id: jbId(), job: JF_CAM, kind: "photo", name: `${nm}-unstamped.${((file.type || "image/jpeg").split("/")[1] || "jpg").replace("jpeg", "jpg")}`, type: file.type || "image/jpeg", blob: file, thumb: "", note: "", t: Date.now(), proof: P});
+      toast("The stamp couldn't be drawn, so the photo was saved as it came from the camera, with its time and details recorded.", 6000); }
+    catch(e2){ toast("Couldn't save the photo: the phone may be out of space. Try again after freeing some.", 5000); } }
+  camGrid();
+}
+/* the page: label, the camera button, its photos, its own stamp settings */
+function camDraw(){ const R = $("cam-body"); if (!R) return; const ps = jfPS("cam");
+  R.innerHTML = `<div class="calc"><label for="cam-label" class="wide">Label <i>(what or where, printed on the photo)</i><input id="cam-label" type="text" maxlength="60" autocomplete="off" value="${esc(ps.label)}" placeholder="Lot 14 · water heater"></label></div>
+  <div class="set-btns"><button type="button" class="btn" data-cam="shoot">📷 Take a proof photo</button></div>
+  <p class="note">Stamped with the date and time${ps.gps ? ", the GPS spot" : ""}${ps.show.job ? " and your label" : ""}, like job proof photos, with a fingerprint that shows it hasn't been changed. Photos stay here until you move one into a job: tap it and pick the job. They go in <b>Back up everything</b>.</p>
+  <p class="card-h">Photos <span id="cam-n"></span></p><div class="jf-grid" id="cam-photos"></div>
+  ${jfPSHtml("cam")}`;
+  camGrid(); }
+function camGrid(){ const g = $("cam-photos"); if (!g) return;
+  jfAll(JF_CAM).then(L => { L = L.filter(f => !f.del).sort((a, b) => b.t - a.t); const n = $("cam-n"); if (n) n.textContent = L.length ? "· " + L.length : "";
+    g.innerHTML = L.length ? L.map(f => `<button type="button" class="jf-th" data-camv="${esc(f.id)}" aria-label="${f.proof ? "Proof photo, " + esc(jfWhen(f.proof.at)) : "Photo"}${f.note ? ": " + esc(f.note) : ""}">${jfThumbOk(f.thumb) ? `<img src="${f.thumb}" alt="">` : "<b>Photo</b>"}${f.proof ? `<i class="jf-pb" aria-hidden="true">🛡 Proof</i>` : ""}${f.note ? `<span>${esc(f.note)}</span>` : ""}</button>`).join("")
+      : `<p class="note">No photos yet.</p>`; })
+  .catch(() => { g.innerHTML = `<p class="note">This browser won't store photos here.</p>`; }); }
+{ const R = $("cam-body");
+  if (R){ R.addEventListener("click", e => { if (e.target.closest('[data-cam="shoot"]')){ camOpen(); return; } const v = e.target.closest("[data-camv]"); if (v) jfView(v.dataset.camv); });
+    R.addEventListener("input", e => { if (e.target.id !== "cam-label") return; jbD.cam = Object.assign({}, jfPS("cam"), {label: e.target.value.slice(0, 60)});
+      clearTimeout(camT); camT = setTimeout(() => { camT = 0; jbSave(true); }, 500); jfPSPreview("cam"); });
+    jfPSWire(R, "cam"); camDraw(); } }
+/* in a Proof camera photo: pick a job to move it into. It lands on the stage that job is at now. */
+const camMoveHtml = () => { const L = jbPickJobs(); return L.length ? `<div class="calc"><label for="jf-camto">Move to a job<select id="jf-camto">${L.map(j => `<option value="${esc(j.id)}">${esc(jbName(j))}</option>`).join("")}</select></label></div>
+  <div class="set-btns"><button type="button" class="btn" data-a="cam-move">Move it</button></div><p class="note">It goes into that job's photos on the stage the job is at now. The stamp, record and fingerprint don't change.</p>`
+  : `<p class="note">To file it in a job, add the job in <b>My jobs</b> first, then open this photo again.</p>`; };
+$("jf-dlg").addEventListener("click", e => { if (!e.target.closest('[data-a="cam-move"]')) return; const c = JF.cur, sel = $("jf-camto"), j = sel && jbD.jobs.find(x => x.id === sel.value); if (!c || !j || c.job !== JF_CAM) return;
+  const s = jbStageNow(j), was = {job: c.job, s: c.s, ed: c.ed}; c.job = j.id; c.s = s; c.ed = Date.now();
+  jfPut(c).then(() => { JF.ed0 = c.ed; jbAct(j, "📷 Proof photo moved in from the Proof camera", s); jbBump(j); jbSave(); $("jf-dlg").close(); camGrid();
+    toast(`Moved to ${esc(jbName(j))}${JB_SNAME[s] ? " · " + JB_SNAME[s] : ""}.`, 2200); })
+  .catch(() => { Object.assign(c, was); if (was.s === undefined) delete c.s; toast("Couldn't move it. Try again."); }); });
 async function jfAdd(files, photos){
   const j = jbCur(); if (!j || !files.length) return; const stg = jfStage();   /* fixed now: saving takes a moment, and you may open another stage meanwhile */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}   /* ask the phone not to clear them */
@@ -1856,11 +1928,11 @@ async function jfAdd(files, photos){
 /* under a proof photo: what was recorded, a Maps link for the spot, and a check that the photo is the same one that was stamped */
 const jfProofHtml = f => { const P = f.proof; if (!P || typeof P !== "object") return "";
   const n = x => Number.isFinite(+x), gps = n(P.lat) && n(P.lon);
-  return `<div class="jf-proof"><p class="jf-proofh">Recorded with this photo <span class="jb-acts">(the time, job, item and your name are also printed under it)</span></p><table class="t wrap"><tbody>
+  return `<div class="jf-proof"><p class="jf-proofh">Recorded with this photo <span class="jb-acts">(the time, ${P.cam ? "label" : "job, item"} and your name are also printed under it)</span></p><table class="t wrap"><tbody>
     <tr><th>${P.late ? "Stamped" : "Taken"}</th><td>${esc(jfWhen(+P.at))}${P.tz ? `<div class="sub">${esc(P.tz)}</div>` : ""}</td></tr>
     ${P.late && +P.ft ? `<tr><th>Photo file</th><td>${esc(jfWhen(+P.ft))}<div class="sub">An older picture, not straight from the camera.</div></td></tr>` : ""}
     <tr><th>Where</th><td>${gps ? `<a href="https://maps.apple.com/?ll=${+P.lat},${+P.lon}&q=${encodeURIComponent(P.job || "Proof photo")}" target="_blank" rel="noopener">${esc(jfLL(P))}</a><div class="sub">Within ${esc(+P.acc)} m${jfAlt(P) ? ` · ${esc((+P.alt).toLocaleString())} ft up` : ""}</div>` : esc(P.gpsErr || "No location")}</td></tr>
-    <tr><th>Job</th><td>${esc([P.job, P.addr, P.stage].filter(Boolean).join(" · "))}</td></tr>
+    <tr><th>${P.cam ? "Label" : "Job"}</th><td>${esc([P.job, P.addr, P.stage].filter(Boolean).join(" · ")) || (P.cam ? "None (Proof camera)" : "")}</td></tr>
     ${P.item ? `<tr><th>Checked off</th><td>☑ ${esc(P.item)}</td></tr>` : ""}
     ${P.tech ? `<tr><th>Technician</th><td>${esc(P.tech)}</td></tr>` : ""}
     ${P.hash ? `<tr><th>Fingerprint</th><td><code class="jf-hash">${esc(String(P.hash).slice(0, 16))}…</code> <button type="button" class="linkish" id="jf-verify">Check it</button><div class="sub" id="jf-vres" aria-live="polite"></div></td></tr>` : ""}
@@ -1997,7 +2069,7 @@ async function jfView(id, direct){
   $("jf-proofbox").innerHTML = jfProofHtml(f); $("jf-mark").hidden = f.kind !== "photo"; $("jf-share").textContent = f.kind === "photo" ? "Save to Photos / send" : "Save / send file";
   $("jf-note").value = f.note || ""; JF.noteWas = f.note || ""; JF.noteAct = null;
   const oj = jbD.jobs.find(x => x.id === f.job), sb = $("jf-stg");
-  if (sb) sb.innerHTML = !oj || f.kind !== "photo" ? "" : f.proof ? `<p class="note">Filed under <b>${esc(JB_SNAME[f.s] || "the job")}</b>. A proof photo stays on the stage it was stamped with.</p>`
+  if (sb) sb.innerHTML = f.job === JF_CAM ? camMoveHtml() : !oj || f.kind !== "photo" ? "" : f.proof ? `<p class="note">Filed under <b>${esc(JB_SNAME[f.s] || "the job")}</b>. A proof photo stays on the stage it was stamped with.</p>`
     : `<div class="calc"><label for="jf-s">Filed under<select id="jf-s">${[...jbStages(oj), ...(f.s && !jbStages(oj).some(([k]) => k === f.s) && JB_SNAME[f.s] ? [[f.s, JB_SNAME[f.s] + " (removed)"]] : [])].map(([k, nm]) => `<option value="${k}"${k === f.s ? " selected" : ""}>${esc(nm.replace(/ \((rough-in|trim)\)/, ""))}</option>`).join("")}</select></label></div>`;
   $("jf-dlg").showModal(); JF.direct = false;
   if (direct && jvPDF(f)){ JF.direct = true; $("jf-open").click(); $("jv-info").hidden = false; }   /* plans: straight to the sheet. Close goes back to the job; the File button shows notes, save and delete */
@@ -2514,7 +2586,7 @@ async function mkSave(){
     if (src.s) rec.s = src.s;
     await jfPut(rec);
     const j = jbD.jobs.find(x => x.id === src.job); if (j){ jbAct(j, "✏ Marked up a photo", rec.s); jbBump(j); jbSave(); }
-    mkClose(false); if (JB.open === src.job) jfDraw(src.job); toast("Saved as a new photo. The original is still there.", 2400); jfView(rec.id);
+    mkClose(false); if (JB.open === src.job || src.job === JF_CAM) jfDraw(src.job); toast("Saved as a new photo. The original is still there.", 2400); jfView(rec.id);
   } catch(e){ toast("Couldn't save the marked-up copy: the phone may be out of space."); }
   finally { btn.disabled = false; }
 }
@@ -2770,7 +2842,7 @@ function jbMerge(o){
   if (!jbTech() && o.tech && typeof o.tech === "object") jbD.tech = o.tech;   /* this phone's technician wins */
   if (!String(jbD.rules || "").trim() && typeof o.rules === "string") jbD.rules = o.rules;   /* rules here win; an empty phone takes the backup's */
   ["fold", "tagCol", "stageCol"].forEach(k => { if (isO(o[k])) jbD[k] = Object.assign({}, o[k], isO(jbD[k]) ? jbD[k] : {}); });
-  ["proof", "rep"].forEach(k => { if (jbD[k] == null && isO(o[k])) jbD[k] = o[k]; });   /* settings here win; a phone without its own takes the backup's */
+  ["proof", "rep", "cam"].forEach(k => { if (jbD[k] == null && isO(o[k])) jbD[k] = o[k]; });   /* settings here win; a phone without its own takes the backup's */
   if (!jbD.goal && o.goal) jbD.goal = o.goal; if (!+jbD.before && +o.before) jbD.before = o.before;
   jbClean(); jbD.jobs.forEach(jbFix);
   jbD.jobs.forEach(j => { if (!Array.isArray(j.xs)) j.xs = []; });
@@ -2787,7 +2859,7 @@ function jbBin(kind, item, extra){ const id = jbId(); jbD.bin.unshift(Object.ass
 /* after a delete: "… moved to Recently deleted · Undo" for 8 seconds */
 const jbUndo = id => { const b = jbD.bin.find(x => x.id === id); if (!b) return; jbSave();
   undoToast(`${JB_BIN_NAME[b.kind]} moved to Recently deleted.`, () => { jbBinRestore(id); return false; }); };
-const jbBinName = b => { const it = b.item, oj = jbD.jobs.find(j => j.id === (b.jid || it.job)), on = oj ? " · " + jbName(oj) : "";
+const jbBinName = b => { const it = b.item, oj = jbD.jobs.find(j => j.id === (b.jid || it.job)), on = oj ? " · " + jbName(oj) : it.job === JF_CAM ? " · Proof camera" : "";
   return b.kind === "file" ? (it.name || "Photo") + on : b.kind === "job" ? jbName(it)
     : b.kind === "note" ? String(it.b || "").split("\n").map(x => x.replace(/^[\s#>*!\-\[\]xX]+/, "").trim()).find(Boolean) || "Note"
     : b.kind === "punch" || b.kind === "ck" ? (it.t || "Item") + on : b.kind === "insp" ? `${it.k || "Inspection"} · ${jbNice(it.d)}${on}`
@@ -2827,7 +2899,7 @@ function jbBinRestore(id, quiet){
     (b.links || []).forEach(([jid, f]) => { if (jid.startsWith("sub:")){ const sb = jbD.subs.find(y => y.id === jid.slice(4)); if (sb && !sb.bld) sb.bld = it.id; } else { const j = jbD.jobs.find(y => y.id === jid); if (j && !j[f]) j[f] = it.id; } }); }
   else if (b.kind === "file"){ const oj = jbD.jobs.find(x => x.id === it.job);   /* put its checklist and punch links back */
     if (oj) (b.links || []).forEach(L => { if (L[0] === "ck" && oj.stages[L[1]]){ const S = oj.stages[L[1]]; S.ph = S.ph || {}; if (!S.ph[L[2]]) S.ph[L[2]] = it.id; } else if (L[0] === "punch"){ const p = oj.punch.find(x => x.id === L[1]); if (p && !p.ph) p.ph = it.id; } });
-    jfTx("readonly", st => st.get(it.id)).then(f => { if (!f){ toast("That photo is already gone."); return; } delete f.del; return jfPut(f).then(() => { if (JB.open === f.job) jfDraw(f.job); jfUse(); }); }).catch(() => {}); }
+    jfTx("readonly", st => st.get(it.id)).then(f => { if (!f){ toast("That photo is already gone."); return; } delete f.del; return jfPut(f).then(() => { if (JB.open === f.job || f.job === JF_CAM) jfDraw(f.job); jfUse(); }); }).catch(() => {}); }
   else if (b.kind === "note"){ const o = b.owner === "job" ? jbD.jobs.find(j => j.id === b.oid) : b.owner === "person" ? pById(b.oid) : eById(b.owner, b.oid);
     if (!o) return say("The job or page it was on is gone. Restore that first, then this note."); o.log.push(it); }
   /* changed now, so a merge with an older copy keeps it; and this bin entry is remembered as done, so merging another phone's

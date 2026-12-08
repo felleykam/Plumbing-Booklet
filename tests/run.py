@@ -928,6 +928,64 @@ with sync_playwright() as pw:
     check(ok is False and pg.evaluate("localStorage.getItem('jpb-jobs')") == before, "a restore where any part doesn't fit puts everything back instead of saying Restored")
     check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
     ctx.close()
+    print("25. Proof camera: no job needed, its own settings, moves into a job, safe in backups")
+    ctx, pg = fresh(permissions=["geolocation"], geolocation={"latitude": 40.3916, "longitude": -111.8508, "accuracy": 8})
+    ctx.add_init_script("if(!sessionStorage.s){sessionStorage.s=1;localStorage.setItem('jpb-setup','1');localStorage.setItem('jpb-jobs',%s)}" % json.dumps(json.dumps(one)))
+    ctx.add_init_script("Object.defineProperty(navigator,'canShare',{value:undefined})")
+    pg.on("dialog", lambda d: d.accept())
+    open_book(pg); pg.evaluate("go('mine','cam')"); pg.wait_for_timeout(300)
+    check(pg.evaluate("!document.getElementById('cam-card').hidden && !!document.querySelector('[data-cam=shoot]')"), "Mine → Proof camera opens with its camera button")
+    CAMF = "new Promise(ok=>{const r=indexedDB.open('jpb-files',1);r.onsuccess=()=>{const q=r.result.transaction('files').objectStore('files').getAll();q.onsuccess=()=>{r.result.close();ok(q.result.map(f=>({id:f.id,job:f.job,s:f.s||'',del:f.del||0,label:(f.proof||{}).job||'',cam:(f.proof||{}).cam||0,hash:(f.proof||{}).hash||'',lat:(f.proof||{}).lat||0})))}}})"
+    pg.fill("#cam-label", "Lot 14 water heater"); pg.wait_for_timeout(700)
+    check(pg.evaluate("JSON.parse(localStorage.getItem('jpb-jobs')).cam.label") == "Lot 14 water heater", "the label is kept")
+    pg.set_input_files("#cam-in", tp); pg.wait_for_timeout(2500)
+    F = pg.evaluate(CAMF)
+    check(len(F) == 1 and F[0]["job"] == "_cam" and F[0]["label"] == "Lot 14 water heater" and F[0]["cam"] == 1 and len(F[0]["hash"]) == 64 and abs(F[0]["lat"] - 40.3916) < 1e-4,
+          f"a photo is stamped with the label and GPS, fingerprinted, and kept with no job ({F})")
+    check(pg.evaluate("document.querySelectorAll('#cam-photos [data-camv]').length") == 1, "it shows in the camera's photos")
+    # its own settings: changing the camera's look leaves job proof photos alone, and the other way round
+    pg.evaluate("document.getElementById('cam-ps').open = true"); pg.wait_for_timeout(200)
+    pg.evaluate("document.querySelector('#cam-ps [data-psv=\"look|hivis\"]').click()"); pg.wait_for_timeout(200)
+    D = pg.evaluate("JSON.parse(localStorage.getItem('jpb-jobs'))")
+    check(D["cam"]["look"] == "hivis" and D["cam"]["label"] == "Lot 14 water heater" and "proof" not in D, "the camera's stamp settings are its own (job proof settings untouched, label kept)")
+    pg.evaluate("document.querySelector('#cam-ps [data-ps=\"show.job\"]').click()"); pg.wait_for_timeout(200)
+    D = pg.evaluate("JSON.parse(localStorage.getItem('jpb-jobs'))")
+    check(D["cam"]["show"]["job"] == 0 and "proof" not in D, "turning the camera's label line off doesn't touch the job setting")
+    pg.evaluate("document.querySelector('#cam-ps [data-ps=\"show.job\"]').click()"); pg.wait_for_timeout(100)
+    # not "photos with no job": never offered for the bulk delete, and in the backup
+    pg.evaluate("go('mine','jobs')"); pg.wait_for_timeout(300); pg.evaluate("document.querySelector('[data-a=set-go]').click()"); pg.wait_for_timeout(900)
+    txt = pg.evaluate("(document.getElementById('jf-use') || {}).innerText || ''")
+    check("In the Proof camera: 1 photo" in txt and "with no job" not in txt, f"camera photos never count as 'photos with no job' ({txt[:120]!r})")
+    pg.evaluate("go('mine','cam')"); pg.wait_for_timeout(300)
+    with pg.expect_download(timeout=15000) as d: pg.evaluate("window.jbBackupAll()")
+    import zipfile; z = zipfile.ZipFile(d.value.path()); man = json.loads(z.read("manifest.json"))
+    check(any(f["job"] == "_cam" for f in man["files"]) and any(n.startswith("files/") for n in z.namelist()), "Back up everything includes camera photos")
+    # move into a job: lands on the job's current stage with its stamp unchanged
+    h0 = F[0]["hash"]
+    pg.evaluate("document.querySelector('#cam-photos [data-camv]').click()"); pg.wait_for_timeout(500)
+    check(pg.evaluate("!!document.getElementById('jf-camto') && document.getElementById('jf-camto').options[0].text") == "Lot 1", "an open camera photo offers the jobs to move it into")
+    pg.evaluate("document.querySelector('[data-a=cam-move]').click()"); pg.wait_for_timeout(800)
+    F = pg.evaluate(CAMF); D = pg.evaluate("JSON.parse(localStorage.getItem('jpb-jobs'))")
+    check(len(F) == 1 and F[0]["job"] == "j1" and F[0]["s"] and F[0]["hash"] == h0 and F[0]["label"] == "Lot 14 water heater", f"Move it files it in the job, on a stage, stamp and fingerprint unchanged ({F})")
+    check(any("Proof camera" in (a.get("t") or "") for a in D["jobs"][0].get("act", [])), "the job's activity log says it came from the Proof camera")
+    check(pg.evaluate("document.querySelectorAll('#cam-photos [data-camv]').length") == 0 and not pg.evaluate("document.getElementById('jf-dlg').open"), "and it leaves the camera's photos")
+    # delete goes to Recently deleted, named as a camera photo
+    pg.set_input_files("#cam-in", tp); pg.wait_for_timeout(2500)
+    pg.evaluate("document.querySelector('#cam-photos [data-camv]').click()"); pg.wait_for_timeout(500)
+    pg.evaluate("document.getElementById('jf-del').click()"); pg.wait_for_timeout(600)
+    F = pg.evaluate(CAMF); D = pg.evaluate("JSON.parse(localStorage.getItem('jpb-jobs'))")
+    cam2 = [f for f in F if f["job"] == "_cam"]
+    check(len(cam2) == 1 and cam2[0]["del"] > 0 and D["bin"] and D["bin"][0]["kind"] == "file" and D["bin"][0]["item"]["job"] == "_cam",
+          "deleting one sends it to Recently deleted as a Proof camera photo, not gone")
+    check(pg.evaluate("document.querySelectorAll('#cam-photos [data-camv]').length") == 0, "and it leaves the camera's photos")
+    # Home: one tap opens the camera
+    pg.evaluate("go('home')"); pg.wait_for_timeout(300)
+    with pg.expect_file_chooser(timeout=3000) as fc: pg.evaluate("document.querySelector('#home-body [data-hj=cam]').click()")
+    check(fc.value.element.get_attribute("id") == "cam-in", "Home's 📷 Proof photo opens the camera on the same tap")
+    fc.value.set_files(tp); pg.wait_for_timeout(2500)
+    check(len([f for f in pg.evaluate(CAMF) if f["job"] == "_cam" and not f["del"]]) == 1, "and that photo goes to the Proof camera")
+    check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
+    ctx.close()
     print("23. The app never goes back to an older build (real offline helper on)")
     import http.server, threading, socket
     MODE = {"down": False, "stale": False}
