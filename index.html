@@ -6653,10 +6653,13 @@ function toFracX(inches){
   return (neg ? "-" : "") + String(+a.toFixed(4)) + '"';
 }
 const fracD = () => { try { return [8, 16, 32].includes(+PREFS.frac) ? +PREFS.frac : 8; } catch(e){ return 8; } };
+/* the fraction an answer shows in: the Settings one, finer for a small but real amount (a 1/32" gap, a short fall), so it never
+   reads as 0" and never rounds off by more than a fifth of itself (3/16" doesn't read as 1/4"). roundNote uses the same one. */
+function fracDFor(inches){ let D = fracD(); const a = Math.abs(inches);
+  while (D < 32 && a > 1e-9 && (Math.round(a * D) === 0 || Math.abs(Math.round(a * D) / D - a) > a * 0.2)) D *= 2; return D; }
 function toFrac16(inches){
   if (!isFinite(inches)) return "—";
-  const neg = inches < 0; let D = fracD(); inches = Math.abs(inches);
-  while (D < 32 && inches > 1e-9 && (Math.round(inches * D) === 0 || Math.abs(Math.round(inches * D) / D - inches) > inches * 0.2)) D *= 2;   /* a small but real amount (a 1/32" gap, a short fall) never reads as 0", and never rounds off by more than a fifth of itself (3/16" doesn't read as 1/4"): it gets a finer fraction */
+  const neg = inches < 0, D = fracDFor(inches); inches = Math.abs(inches);
   let whole = Math.floor(inches), n = Math.round((inches - whole)*D);
   if (n === D){ whole++; n = 0; }
   let d = D; while (n && n%2===0){ n/=2; d/=2; }
@@ -8696,7 +8699,7 @@ $("dec-ft").innerHTML = Array.from({length:6}, (_,i) => `<tr><td>${i+1}"</td><td
 
 /* ---------- 8 feet-inch calculator: tape-style input, answers to the Settings fraction (1/8 default) ---------- */
 /* when an answer is rounded for the tape, say which way: 0.24"/ft shows as ¼" but is under it, which matters for a drain */
-function roundNote(x){ const D = fracD(), r = Math.round(x * D) / D; return !isFinite(x) || Math.abs(x - r) < 1e-6 ? "" : x < r ? "a bit under" : "a bit over"; }
+function roundNote(x){ const D = isFinite(x) ? fracDFor(x) : 8, r = Math.round(x * D) / D; return !isFinite(x) || Math.abs(x - r) < 1e-6 ? "" : x < r ? "a bit under" : "a bit over"; }
 function parseLen(tok){ /* inches; a plain number is inches */
   const s = String(tok).trim().replace(/[″”]/g,'"').replace(/[′’]/g,"'").replace(/'\s*-\s*(?=\d)/g, "' ").replace(/(\d)-(\d+\/\d+)/g, "$1 $2")
     .replace(/^(\d+)\s+(\d+)\s*\/\s*([1-9]\d*)\s*'/, (m, w, n, d) => (+w + n / d) + "'"); if (!s) return NaN;   /* "45 1/2'" = 45.5 feet */
@@ -8715,9 +8718,10 @@ function fmtFtIn(x){
 }
 function fiCalc(){
   const raw = $("fi-expr").value.replace(/[″”]/g,'"').replace(/[′’]/g,"'").replace(/(\d)\s*ft\b/gi,"$1'").replace(/(\d)\s*in\b/gi,'$1"').replace(/[−–]/g,"-").replace(/\*/g,"x").replace(/(\d)'-(?=\s*\d)/g, "$1' ").replace(/(\d)-(\d+\/\d+)/g, "$1 $2")
-    .replace(/\s+\/\s+/g, " ÷ ").replace(/(['"])\s*\/\s*/g, "$1 ÷ ");  /* a slash with spaces round it, or right after a ' or ", is divide (12' / 5); 5 1/2 stays a fraction. 12'-6" is plan notation for 12' 6"; 4-3/8 (no spaces) means 4 3/8 */
+    .replace(/(['"])\s*\/\s*/g, "$1 ÷ ");  /* a slash right after a ' or " is divide (12' / 5); 5 1/2 stays a fraction. 12'-6" is plan notation for 12' 6"; 4-3/8 (no spaces) means 4 3/8 */
   const out = $("fi-out"), sub = $("fi-sub");
   if (!raw.trim()){ out.textContent = "—"; sub.textContent = ""; return; }
+  if (/\d(?:['"]\s*|\s+)\d+\s+\/\s+\d/.test(raw)){ out.innerHTML = warn("Fraction or divide? Write a fraction with no spaces (5' 1/2), and use ÷ to divide."); sub.textContent = ""; return; }   /* 5' 1 / 2 could be either: ask, never guess */
   if (/[()]/.test(raw)){ out.innerHTML = warn("No brackets: do it one step at a time, like 5'6 x 2, then + 6."); sub.textContent = ""; return; }
   const parts = raw.split(/\s*([+\-x×÷])\s*/i).map(p => p.trim());
   if (parts[0] === "") parts[0] = "0";

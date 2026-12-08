@@ -51,6 +51,12 @@ CALCS = [
  ("calc/layout", [("fi-expr","12' / 5")], "fi-out", "2' 4 3/4", "144 ÷ 5 = 28.8 in = 2' 4.8 → 2' 4 3/4 at 1/8 (a spaced slash is divide)"),
  ("calc/layout", [("fi-expr","10'/4")], "fi-out", "2' 6\"", "120 ÷ 4 = 30 in: a slash right after ' is divide"),
  ("calc/layout", [("fi-expr","5 1/2 + 1/2")], "fi-out", '6"', "5 1/2 stays a fraction: 5.5 + 0.5 = 6"),
+ ("calc/layout", [("fi-expr","5' 1 / 2")], "fi-out", "Fraction or divide", "5' 1 / 2 could be 5' ½\" or 61 ÷ 2: it asks instead of guessing"),
+ ("calc/layout", [("fi-expr","5 1 / 2")], "fi-out", "Fraction or divide", "5 1 / 2: same question, never 'Can't read'"),
+ ("calc/math", [("ms-v","1/8")], "ms-out", "1/8 in 12", "⅛\"/ft × 12 = 1.5 in 12 ft, read as pitch: 1/8 in 12 (was 0.13 in 12)"),
+ ("calc/math", [("ms-v","6")], "ms-out", "6 in 12", "6\"/ft is a 6 in 12 roof"),
+ ("calc/layout", [("fc2-t","45")], "fc2-out", "Two 22½° rolledTurn the second one 0° around", "two 22½° make 45° in line: turn 0° (not 0.0000019°)"),
+ ("calc/layout", [("fc2-t","45")], "fc2-out", "Two 45° rolledTurn the second one 114.5°", "two 45° rolled to 45°: acos((cos²45 − cos45) ÷ sin²45) = acos(−0.4142) = 114.5°"),
  ("calc/layout", [("fi-expr","(5'+6) x 2")], "fi-out", "No brackets", "brackets get a plain message, not 'Can't read'"),
  ("rough/vents", [("vs-drain","3"),("vs-len2","0")], "vs-ans2", "over 0 ft", "a 0 ft vent length is refused, like the stack vent box"),
  ("calc/water", [("pf-start","60"),("pf-rise","1000")], "pf-out", "0 psi", "60 psi − 1000 ft × 0.433 is below zero: shows 0 psi, no flow, not a negative number"),
@@ -764,7 +770,7 @@ with sync_playwright() as pw:
     pg.evaluate("document.querySelector('[data-sl=grade]').click()"); pg.wait_for_timeout(30)
     pg.evaluate("()=>{for(const [i,v] of [['sl-run','20'],['sl-fall','4']]){const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}}"); pg.wait_for_timeout(30)
     t = pg.evaluate("document.getElementById('sl-ans').innerText")
-    check("a bit under" in t and "⅛" in t, f"check the grade: 4\" over 20 ft = 0.2\"/ft says 'about ¼, a bit under' ({t[:80]})")
+    check("about 3/16" in t and "a bit over" in t and "⅛" in t, f"check the grade: 4\" over 20 ft = 0.2\"/ft says 'about 3/16, a bit over' (the note matches the fraction shown) ({t[:80]})")
     pg.evaluate("document.querySelector('[data-sl=fall]').click()")
     pg.evaluate("location.hash='#calc/math'"); pg.wait_for_timeout(100)
     pg.evaluate("document.querySelector('#ms-mode [data-ms=pct]').click()"); pg.wait_for_timeout(30)
@@ -921,6 +927,9 @@ with sync_playwright() as pw:
     with pg.expect_download(timeout=15000) as d: pg.evaluate("window.jbBackupAll()")
     t = pg.evaluate("(document.getElementById('bk-status')||{}).innerText||''")
     check(d.value.suggested_filename.endswith(".zip") and "1 photos" in t and "1 damaged photo" in t, f"one damaged photo is left out and named, the backup still works ({t[:90]})")
+    pg.evaluate("location.hash='#mine/jobs'"); pg.wait_for_timeout(300); pg.evaluate("document.querySelector('.jb-list .jb-row, .jb-list [data-open]').click()"); pg.wait_for_timeout(800)
+    pg.evaluate("(document.querySelector('[data-v=bad1]') || {click(){}}).click()"); pg.wait_for_timeout(500)
+    check(not pg.evaluate("document.getElementById('jf-dlg').open") and not pg.errs, f"tapping a damaged photo asks about it instead of crashing ({pg.errs[:1]})")
     pg.evaluate("()=>{const o=Storage.prototype.setItem;window.__o=o;Storage.prototype.setItem=function(k,v){if(k==='jpb-x-big')throw new DOMException('full','QuotaExceededError');return o.call(this,k,v)}}")
     before = pg.evaluate("localStorage.getItem('jpb-jobs')")
     ok = pg.evaluate("""bkApply({'jpb-jobs':JSON.stringify({jobs:[],goal:8000,before:0}),'jpb-x-big':'1'})""")
@@ -985,6 +994,10 @@ with sync_playwright() as pw:
     fc.value.set_files(tp); pg.wait_for_timeout(2500)
     check(len([f for f in pg.evaluate(CAMF) if f["job"] == "_cam" and not f["del"]]) == 1, "and that photo goes to the Proof camera")
     check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
+    ctx.close()
+    ctx, pg = fresh(); ctx.add_init_script("if(!sessionStorage.s){sessionStorage.s=1;localStorage.setItem('jpb-setup','1');localStorage.setItem('jpb-jobs',%s)}" % json.dumps(json.dumps(dict(one, proof={"gps": 0}))))
+    open_book(pg); pg.evaluate("go('mine','cam')"); pg.wait_for_timeout(300)
+    check(pg.evaluate("!document.querySelector('#cam-ps [data-ps=\"gps\"]').checked && !document.getElementById('cam-body').textContent.includes('GPS spot')"), "location off for job proof photos: the Proof camera starts with it off too, so it never asks")
     ctx.close()
     print("23. The app never goes back to an older build (real offline helper on)")
     import http.server, threading, socket

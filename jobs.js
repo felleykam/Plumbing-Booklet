@@ -4,7 +4,7 @@
    linked from jobs and from notes with [[Name]]. Jobs and people live in jpb-jobs (in Settings → Download backup); photos
    and files live in IndexedDB "jpb-files" with their own zip backup. Own script block, all inside try. */
 try {
-let JB_LOCK = "";   /* set when saving jobs now could overwrite something: their saved copy didn't read, or another window changed them */
+let JB_LOCK = "", camT = 0;   /* camT: the Proof camera's label waiting to save */   /* set when saving jobs now could overwrite something: their saved copy didn't read, or another window changed them */
 const jbD = (x => { if (x && typeof x === "object" && Array.isArray(x.jobs)) return x;
   try { const raw = localStorage.getItem("jpb-jobs"); if (raw && raw !== "null"){ JB_LOCK = "unreadable";   /* never overwrite what we couldn't read, even if setting a copy aside fails (storage full) */
     const old = localStorage.getItem("jpb-jobs-unreadable"); if (old !== raw) localStorage.setItem(old ? "jpb-jobs-unreadable-" + Date.now() : "jpb-jobs-unreadable", raw); } } catch(e){}
@@ -38,7 +38,7 @@ const JB_ST = {open: "Open", hold: "On hold", done: "Done"};
 let jbT, jfNT, jbDirty = false;
 const JB_REV = "jpb-jobs-rev", jbRevGet = () => { try { return +localStorage.getItem(JB_REV) || 0; } catch(e){ return 0; } };
 let jbRev = jbRevGet();
-{ const flush = () => { if (jbT){ clearTimeout(jbT); jbT = 0; try { jbSave(); } catch(e){} } if (jfNT && JF.noteFlush){ clearTimeout(jfNT); jfNT = 0; try { JF.noteFlush(); } catch(e){} } };
+{ const flush = () => { if (jbT){ clearTimeout(jbT); jbT = 0; try { jbSave(); } catch(e){} } if (camT){ clearTimeout(camT); camT = 0; try { jbSave(true); } catch(e){} } if (jfNT && JF.noteFlush){ clearTimeout(jfNT); jfNT = 0; try { JF.noteFlush(); } catch(e){} } };
   document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); }); window.addEventListener("pagehide", flush); }   /* swiping the app away mid-typing used to lose the last half second */
 let jbLockT = 0;
 function jbLockSay(){ if (Date.now() - jbLockT < 20000) return; jbLockT = Date.now(); const why = JB_LOCK === "unreadable" ? "<b>Your saved jobs couldn't be read</b>, so nothing new saves until you restore a backup (Settings → Backup &amp; reset). A copy of what was there is set aside: <button type=\"button\" class=\"linkish\" data-jb-unread>Save that copy</button> and send it to whoever helps you fix it."
@@ -52,7 +52,7 @@ document.addEventListener("click", e => { if (e.target.closest && e.target.close
 /* another window saved jobs: if nothing is half-typed here, pick up its copy (now, or when this window comes back to the front);
    if this window is mid-edit too, stop saving here and say so, so neither window's work gets wiped */
 let JB_STALE = false;
-const jbEditing = () => { const a = document.activeElement; return !!jbT || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest("#mine-jobs, .jb, .jb-body, dialog, [data-sec=jobs]")); };
+const jbEditing = () => { const a = document.activeElement; return !!jbT || !!camT || !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest("#mine-jobs, .jb, .jb-body, dialog, [data-sec=jobs], [data-sec=cam]")); };
 window.addEventListener("storage", e => { if (!(e.key === "jpb-jobs" || e.key === JB_REV || e.key === null) || JB_LOCK || window.RESTORING) return;
   if (jbEditing()){ JB_LOCK = "other"; jbLockSay(); return; }
   JB_STALE = true; if (!document.hidden) setTimeout(() => { if (JB_STALE && !jbEditing()) location.reload(); }, 300); });
@@ -1328,7 +1328,7 @@ B.addEventListener("click", e => {
   if (a === "bin-empty"){ if (!jbAsk(`Delete the ${jbD.bin.length} item${jbD.bin.length === 1 ? "" : "s"} in Recently deleted for good? This can't be undone.`)) return;
     const hg = jbBinHrs(jbD.bin);   /* deleted jobs' hours: real work keeps counting; a test or duplicate job shouldn't pad the license total */
     const keep = !hg || jbAsk(`The deleted job${hg.n === 1 ? "" : "s"} had ${jbHr(hg.h)} hr logged. Keep ${hg.n === 1 ? "those hours" : "them"} toward your license?\n\nOK = keep (real work). Cancel = drop them (a test or duplicate job).`);
-    jbBinPurge(true, keep); jbDraw(); toast("Emptied.", 1600); return; }
+    const n = jbBinPurge(true, keep); jbDraw(); if (n >= 0) toast("Emptied.", 1600); return; }   /* -1: it couldn't save, and the save already said why */
   if (a === "bk-all"){ JF.sayId = "jf-say"; jbBackupAll(); return; }
   if (a === "bk-share"){ jbShareReady(false); return; }
   if (a === "hrs-csv"){ jbHoursCsv(); return; }
@@ -1792,7 +1792,8 @@ const JF_PS0 = {show: {time: 1, job: 1, addr: 1, stage: 1, item: 1, by: 1, gps: 
    as job photos, filed under JF_CAM in place of a job until one is moved into a job. Its "job" line is the label typed on its page. */
 const JF_CAM = "_cam";
 const JF_CAM0 = {show: {time: 1, job: 1, addr: 0, stage: 0, item: 0, by: 1, gps: 1}, custom: "", pos: "under", size: "m", look: "dark", gps: 1, card: {gps: 1, fp: 1}};
-const jfPS = w => { const cam = w === "cam", D = cam ? JF_CAM0 : JF_PS0, src = cam ? jbD.cam : jbD.proof, o = src && typeof src === "object" && !Array.isArray(src) ? src : {}, b = (v, d) => v === 0 || v === 1 ? v : d;
+const jfPS = w => { const cam = w === "cam", g0 = cam && !(jbD.cam && jbD.cam.show) ? jfPS().gps : 1,   /* the camera's first settings: location as the job setting has it */
+    D = cam ? Object.assign({}, JF_CAM0, {gps: g0, show: Object.assign({}, JF_CAM0.show, {gps: g0})}) : JF_PS0, src = cam ? jbD.cam : jbD.proof, o = src && typeof src === "object" && !Array.isArray(src) ? src : {}, b = (v, d) => v === 0 || v === 1 ? v : d;
   return Object.assign({show: Object.fromEntries(Object.entries(D.show).map(([k, d]) => [k, b((o.show || {})[k], d)])), custom: String(o.custom || "").slice(0, 60),
     pos: o.pos === "on" ? "on" : "under", size: ["s", "m", "l"].includes(o.size) ? o.size : "m", look: ["dark", "light", "hivis"].includes(o.look) ? o.look : "dark",
     gps: b(o.gps, D.gps), card: {gps: b((o.card || {}).gps, 1), fp: b((o.card || {}).fp, 1)}}, cam ? {label: String(o.label || "").slice(0, 60)} : {}); };
@@ -1858,7 +1859,6 @@ async function jfProof(file, link){
    page redrew while the camera was open. */
 { const i = document.createElement("input"); i.type = "file"; i.accept = "image/*"; i.setAttribute("capture", "environment"); i.id = "cam-in"; i.hidden = true; i.setAttribute("aria-label", "Take a proof photo"); document.body.appendChild(i);
   i.addEventListener("change", () => { const f = i.files[0]; i.value = ""; if (f) camShoot(f); }); }
-let camT = 0;
 const camOpen = () => { if (camT){ clearTimeout(camT); camT = 0; jbSave(true); } jfGeoWarm("cam"); const i = $("cam-in"); if (i) i.click(); };   /* on the same tap, so iPhone opens the camera */
 window.camOpen = camOpen;
 async function camShoot(file){
@@ -1898,7 +1898,8 @@ function camGrid(){ const g = $("cam-photos"); if (!g) return;
   if (R){ R.addEventListener("click", e => { if (e.target.closest('[data-cam="shoot"]')){ camOpen(); return; } const v = e.target.closest("[data-camv]"); if (v) jfView(v.dataset.camv); });
     R.addEventListener("input", e => { if (e.target.id !== "cam-label") return; jbD.cam = Object.assign({}, jfPS("cam"), {label: e.target.value.slice(0, 60)});
       clearTimeout(camT); camT = setTimeout(() => { camT = 0; jbSave(true); }, 500); jfPSPreview("cam"); });
-    jfPSWire(R, "cam"); camDraw(); } }
+    jfPSWire(R, "cam"); camDraw();
+    const card = $("cam-card"); if (card) new MutationObserver(() => { if (!card.hidden) camGrid(); }).observe(card, {attributes: true, attributeFilter: ["hidden"]}); } }   /* back on the page (after a merge, say): fresh list */
 /* in a Proof camera photo: pick a job to move it into. It lands on the stage that job is at now. */
 const camMoveHtml = () => { const L = jbPickJobs(); return L.length ? `<div class="calc"><label for="jf-camto">Move to a job<select id="jf-camto">${L.map(j => `<option value="${esc(j.id)}">${esc(jbName(j))}</option>`).join("")}</select></label></div>
   <div class="set-btns"><button type="button" class="btn" data-a="cam-move">Move it</button></div><p class="note">It goes into that job's photos on the stage the job is at now. The stamp, record and fingerprint don't change.</p>`
@@ -2018,9 +2019,9 @@ async function jfCard(f){
   const W = Math.min(1600, Math.max(900, img.naturalWidth)), ph = Math.round(img.naturalHeight * W / img.naturalWidth), fs = Math.round(W / 38), pad = Math.round(fs * 1.1), lh = Math.round(fs * 1.35);
   const gps = Number.isFinite(+P.lat) && Number.isFinite(+P.lon);
   const rows = [...(f.note && f.note.trim() ? [["Description", f.note.trim()]] : []), [P.late ? "Stamped" : "Taken", jfWhen(+P.at) + (P.tz ? ` (${P.tz})` : "")], ...(P.late && +P.ft ? [["Photo file", jfWhen(+P.ft) + " · an older picture, not straight from the camera"]] : []),
-    ...(jfPS().card.gps ? [["Where", gps ? `${jfLL(P)}, within ${+P.acc} m${jfAlt(P) ? `, ${(+P.alt).toLocaleString()} ft up` : ""}\nmaps.apple.com/?ll=${+P.lat},${+P.lon}` : (P.gpsErr || "No location")]] : []),
-    ["Job", [P.job, P.addr, P.stage].filter(Boolean).join(" · ")], ...(P.item ? [["Checked off", P.item]] : []), ...(P.tech ? [["Technician", P.tech]] : []),
-    ...(P.hash && jfPS().card.fp ? [["Fingerprint", `SHA-256 of the stamped photo:\n${P.hash}`]] : [])];
+    ...(jfPS(P.cam ? "cam" : "").card.gps ? [["Where", gps ? `${jfLL(P)}, within ${+P.acc} m${jfAlt(P) ? `, ${(+P.alt).toLocaleString()} ft up` : ""}\nmaps.apple.com/?ll=${+P.lat},${+P.lon}` : (P.gpsErr || "No location")]] : []),
+    [P.cam ? "Label" : "Job", [P.job, P.addr, P.stage].filter(Boolean).join(" · ") || (P.cam ? "None (Proof camera)" : "")], ...(P.item ? [["Checked off", P.item]] : []), ...(P.tech ? [["Technician", P.tech]] : []),
+    ...(P.hash && jfPS(P.cam ? "cam" : "").card.fp ? [["Fingerprint", `SHA-256 of the stamped photo:\n${P.hash}`]] : [])];
   const c = document.createElement("canvas"), ctx = c.getContext("2d"), kw = Math.round(W * .24), vw = W - pad * 3 - kw;
   ctx.font = `500 ${fs}px -apple-system, system-ui, sans-serif`; const lines = rows.map(([k, v]) => [k, jfWrap(ctx, v, vw)]);
   const head = Math.round(fs * 2.4), body = lines.reduce((n, [, L]) => n + L.length * lh + Math.round(fs * .6), 0), foot = Math.round(fs * 2);
@@ -2033,7 +2034,7 @@ async function jfCard(f){
     ctx.fillStyle = "#fff"; ctx.font = `${k === "Fingerprint" ? 400 : 500} ${k === "Fingerprint" ? Math.round(fs * .85) : fs}px ${k === "Fingerprint" ? "ui-monospace, Menlo, monospace" : "-apple-system, system-ui, sans-serif"}`;
     L.forEach((t, i) => ctx.fillText(t, pad * 2 + kw, y + i * lh)); y += L.length * lh + Math.round(fs * .6); });
   ctx.fillStyle = "#9a9a9a"; ctx.font = `500 ${Math.round(fs * .8)}px -apple-system, system-ui, sans-serif`;
-  ctx.fillText("Made with the Utah Plumbers Handbook © Deklan Patrick Kelley." + (P.hash && jfPS().card.fp ? " Check the fingerprint against the stamped photo." : ""), pad, c.height - foot);
+  ctx.fillText("Made with the Utah Plumbers Handbook © Deklan Patrick Kelley." + (P.hash && jfPS(P.cam ? "cam" : "").card.fp ? " Check the fingerprint against the stamped photo." : ""), pad, c.height - foot);
   const blob = await new Promise((ok, no) => c.toBlob(b => { jfFree(c); b ? ok(b) : no(new Error("encode")); }, "image/jpeg", .9));
   return new File([blob], (f.name || "proof.jpg").replace(/^proof-/, "proof-card-").replace(/\.[^.]*$/, "") + ".jpg", {type: "image/jpeg"});
 }
@@ -2063,6 +2064,8 @@ async function jfShareAll(job, stage){
 }
 async function jfView(id, direct){
   const f = await jfTx("readonly", s => s.get(id)).catch(() => null); if (!f){ toast("That photo isn't on this phone."); return; } if (f.del){ toast("That photo is in Recently deleted."); return; }
+  if (!(f.blob instanceof Blob)){ if (jbAsk("This photo is damaged: the phone can't read it. Move it to Recently deleted?")){ f.del = Date.now(); await jfPut(f).catch(() => {});
+      jbBin("file", {id: f.id, kind: f.kind || "photo", job: f.job, name: f.name || "Photo"}); jbSave(); jfDraw(f.job); } return; }
   JF.cur = f; JF.ed0 = +f.ed || 0; if (JF.url) URL.revokeObjectURL(JF.url); JF.url = URL.createObjectURL(f.blob);   /* what it was when opened: closing saves only if it changed */
   $("jf-title").textContent = f.proof ? "🛡 Proof photo · " + jbShort(+f.proof.at) : f.kind === "photo" ? "Photo · " + jbShort(f.t) : f.name;
   $("jf-dlg-body").innerHTML = f.kind === "photo" ? `<img src="${JF.url}" alt="${f.proof ? "Proof photo" : "Job photo"}">` : `<p class="jf-fname"><b>${esc(f.name)}</b><br>${jfMB(f.blob.size)}</p>`;
@@ -2087,7 +2090,7 @@ $("jf-dlg").addEventListener("change", e => { const c = JF.cur; if (!c || e.targ
 $("jf-dlg").addEventListener("close", () => { const c = JF.cur; JF.cur = null; clearTimeout(jfNT); jbReseat(); jfNoteLog(c);   /* closed before the save timer ran */
   /* only if something on it changed (a note, its stage, pins or scale): saving rewrites the whole file, megabytes for a plan
      set, and iPhone Safari has refused to read a file again right after it was re-saved */
-  if (c && (+c.ed || 0) !== JF.ed0) jfPut(c).catch(() => {}).then(() => { if (JB.open === c.job) jfDraw(c.job); }); });
+  if (c && (+c.ed || 0) !== JF.ed0) jfPut(c).catch(() => {}).then(() => { if (JB.open === c.job || c.job === JF_CAM) jfDraw(c.job); }); });
 /* Open full screen: inside the app, never a new tab. On iPhone a home-screen app can't hand a file kept in the app to
    Safari (the tab just won't load) and has no back button if it opens in place, so files show here with a Close that
    always brings you back. Photos and PDFs: pinch or double-tap to zoom, always in proportion. A web page from a file is
@@ -2867,12 +2870,13 @@ const jbBinName = b => { const it = b.item, oj = jbD.jobs.find(j => j.id === (b.
 /* hours on deleted jobs in a list of bin entries (only jobs not back in the list): {n jobs, h hours} or null */
 function jbBinHrs(list){ const J = list.filter(b => b.kind === "job" && !jbD.jobs.some(j => j.id === b.item.id)), h = J.reduce((n, b) => n + (b.item.hrs || []).reduce((m, x) => m + (+x.h || 0), 0), 0);
   return h > 0 ? {n: J.length, h: Math.round(h * 100) / 100} : null; }
-function jbBinPurge(all, keepHrs){
+function jbBinPurge(all, keepHrs){   /* how many went for good; -1 when it couldn't save, with everything left as it was */
   const cut = Date.now() - JB_BIN_DAYS * 864e5, gone = jbD.bin.filter(b => all || b.at < cut); if (!gone.length) return 0;
+  const was = {bin: jbD.bin, binOut: jbD.binOut, before: jbD.before};
   jbD.bin = jbD.bin.filter(b => !gone.includes(b)); jbBinOut(gone.map(b => b.id));
   const hrsGone = gone.filter(b => b.kind === "job" && !jbD.jobs.some(j => j.id === b.item.id)).reduce((n, b) => n + (b.item.hrs || []).reduce((m, h) => m + (+h.h || 0), 0), 0);
   if (hrsGone && keepHrs !== false) jbD.before = Math.round(((+jbD.before || 0) + hrsGone) * 100) / 100;   /* gone for good: its hours move into "Hours before this app" so the license total stays */
-  if (!jbSave()) return 0;   /* didn't save (another window, or storage full): keep the photos, so nothing is half-deleted */
+  if (!jbSave()){ Object.assign(jbD, was); if (was.binOut === undefined) delete jbD.binOut; return -1; }   /* didn't save (another window, or storage full): put it all back and keep the photos, so nothing is half-deleted */
   /* now its photos go, unless that job is back in the list (never erase a live job's photos) */
   gone.filter(b => b.kind === "job" && !jbD.jobs.some(j => j.id === b.item.id)).forEach(b => jfAll(b.item.id).then(L => Promise.all(L.map(f => jfDel(f.id)))).catch(() => {}));
   gone.filter(b => b.kind === "file").forEach(b => jfTx("readonly", s => s.get(b.item.id)).then(f => { if (f && f.del) return jfDel(f.id); }).catch(() => {}));   /* only if still marked deleted */
