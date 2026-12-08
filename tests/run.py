@@ -45,6 +45,21 @@ TXT = "id=>{const e=document.getElementById(id); return e ? e.textContent.replac
 
 # page, [(box, value)], answer box, text the answer must contain, why
 CALCS = [
+ ("calc/grade", [("sl-run","3'"),("sl-pitch","0.0625")], "sl-ans", '3/16" fall', "3 ft × 1/16\"/ft = 0.1875 = 3/16 (at the 1/8 default it used to read 1/4: off by a third)"),
+ ("calc/grade", [("sl-run","1'"),("sl-pitch","0.0625")], "sl-ans", '1/16" fall', "1 ft × 1/16\"/ft = 1/16, not rounded up to 1/8"),
+ ("calc/layout", [("fi-expr","5'6\" - 1/16")], "fi-sub", "Exact 5' 5 15/16", "66 − 1/16 = 65 15/16 = 5' 5 15/16: the 1/16 you typed isn't lost to 1/8 rounding"),
+ ("calc/layout", [("fi-expr","12' / 5")], "fi-out", "2' 4 3/4", "144 ÷ 5 = 28.8 in = 2' 4.8 → 2' 4 3/4 at 1/8 (a spaced slash is divide)"),
+ ("calc/layout", [("fi-expr","10'/4")], "fi-out", "2' 6\"", "120 ÷ 4 = 30 in: a slash right after ' is divide"),
+ ("calc/layout", [("fi-expr","5 1/2 + 1/2")], "fi-out", '6"', "5 1/2 stays a fraction: 5.5 + 0.5 = 6"),
+ ("calc/layout", [("fi-expr","5' 1 / 2")], "fi-out", "Fraction or divide", "5' 1 / 2 could be 5' ½\" or 61 ÷ 2: it asks instead of guessing"),
+ ("calc/layout", [("fi-expr","5 1 / 2")], "fi-out", "Fraction or divide", "5 1 / 2: same question, never 'Can't read'"),
+ ("calc/math", [("ms-v","1/8")], "ms-out", "1/8 in 12", "⅛\"/ft × 12 = 1.5 in 12 ft, read as pitch: 1/8 in 12 (was 0.13 in 12)"),
+ ("calc/math", [("ms-v","6")], "ms-out", "6 in 12", "6\"/ft is a 6 in 12 roof"),
+ ("calc/layout", [("fc2-t","45")], "fc2-out", "Two 22½° rolledTurn the second one 0° around", "two 22½° make 45° in line: turn 0° (not 0.0000019°)"),
+ ("calc/layout", [("fc2-t","45")], "fc2-out", "Two 45° rolledTurn the second one 114.5°", "two 45° rolled to 45°: acos((cos²45 − cos45) ÷ sin²45) = acos(−0.4142) = 114.5°"),
+ ("calc/layout", [("fi-expr","(5'+6) x 2")], "fi-out", "No brackets", "brackets get a plain message, not 'Can't read'"),
+ ("rough/vents", [("vs-drain","3"),("vs-len2","0")], "vs-ans2", "over 0 ft", "a 0 ft vent length is refused, like the stack vent box"),
+ ("calc/water", [("pf-start","60"),("pf-rise","1000")], "pf-out", "0 psi", "60 psi − 1000 ft × 0.433 is below zero: shows 0 psi, no flow, not a negative number"),
  ("calc/layout", [("ro-rise","12"),("ro-rise-f","0"),("ro-ang","45"),("ro-to","0"),("ro-to-f","0")], "ro-travel", "16.971", "45° travel = 12 × 1.4142"),
  ("calc/layout", [("ro-rise","66"),("ro-ang","45"),("ro-to","1"),("ro-to-f","8")], "ro-cut", "90 3/8", "66 × 1.4142 = 93.338, minus 2 × 1½ = 90.338 → 90 3/8"),
  ("calc/layout", [("ro-rise","10"),("ro-ang","22.5"),("ro-to","0"),("ro-to-f","0")], "ro-travel", "26.131", "22½° travel = 10 ÷ sin 22.5°"),
@@ -755,7 +770,7 @@ with sync_playwright() as pw:
     pg.evaluate("document.querySelector('[data-sl=grade]').click()"); pg.wait_for_timeout(30)
     pg.evaluate("()=>{for(const [i,v] of [['sl-run','20'],['sl-fall','4']]){const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}}"); pg.wait_for_timeout(30)
     t = pg.evaluate("document.getElementById('sl-ans').innerText")
-    check("a bit under" in t and "⅛" in t, f"check the grade: 4\" over 20 ft = 0.2\"/ft says 'about ¼, a bit under' ({t[:80]})")
+    check("about 3/16" in t and "a bit over" in t and "⅛" in t, f"check the grade: 4\" over 20 ft = 0.2\"/ft says 'about 3/16, a bit over' (the note matches the fraction shown) ({t[:80]})")
     pg.evaluate("document.querySelector('[data-sl=fall]').click()")
     pg.evaluate("location.hash='#calc/math'"); pg.wait_for_timeout(100)
     pg.evaluate("document.querySelector('#ms-mode [data-ms=pct]').click()"); pg.wait_for_timeout(30)
@@ -892,6 +907,97 @@ with sync_playwright() as pw:
     check("drawing sheet 2 of 10" in pg.evaluate("document.getElementById('toast').innerText"), "Screen log shows the step it was on when the phone closed it")
     pg.reload(); pg.wait_for_timeout(1500); check("closed the app" not in pg.evaluate("document.getElementById('toast').innerText"), "a normal start after that says nothing")
     check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
+    ctx.close()
+    print("24. Saves stay safe: help fold, damaged photo, restore that doesn't fit")
+    ctx, pg = fresh()
+    ctx.add_init_script("if(!sessionStorage.s){sessionStorage.s=1;localStorage.setItem('jpb-jobs','{\"jobs\":[{\"id\":')}")   # jobs that don't read: the window is locked
+    open_book(pg); pg.evaluate("location.hash='#mine/jobs'"); pg.wait_for_timeout(400)
+    pg.evaluate("()=>{const d=document.createElement('details');d.dataset.help='1';d.innerHTML='<summary>Help</summary>x';document.getElementById('jb-body').appendChild(d);d.open=true}"); pg.wait_for_timeout(400)
+    check(pg.evaluate("localStorage.getItem('jpb-jobs')") == '{"jobs":[{"id":', "opening a help fold in a locked window doesn't overwrite jobs that didn't read")
+    check("Save that copy" in pg.evaluate("document.getElementById('toast').innerText"), "the lock message offers to save the set-aside copy")
+    with pg.expect_download(timeout=5000) as d: pg.evaluate("document.querySelector('[data-jb-unread]').click()")
+    check(d.value.suggested_filename == "handbook-jobs-unreadable.json", "and Save that copy downloads it")
+    ctx.close()
+    ctx, pg = fresh(); ctx.add_init_script("Object.defineProperty(navigator,'canShare',{value:undefined})")
+    ctx.add_init_script("if(!sessionStorage.s){sessionStorage.s=1;localStorage.setItem('jpb-jobs',%s)}" % json.dumps(json.dumps(one)))
+    open_book(pg)
+    pg.evaluate("""()=>new Promise(r=>{const q=indexedDB.open('jpb-files',1);q.onupgradeneeded=()=>q.result.createObjectStore('files',{keyPath:'id'}).createIndex('job','job');q.onerror=()=>r(0);q.onsuccess=()=>{const t=q.result.transaction('files','readwrite'),s=t.objectStore('files');
+      s.put({id:'ok1',job:'j1',kind:'photo',name:'a.png',type:'image/png',blob:new Blob(['png'],{type:'image/png'}),thumb:'',t:1});
+      s.put({id:'bad1',job:'j1',kind:'photo',name:'b.jpg',type:'image/jpeg',blob:null,thumb:'',t:2});t.oncomplete=()=>{q.result.close();r(1)}}})""")
+    with pg.expect_download(timeout=15000) as d: pg.evaluate("window.jbBackupAll()")
+    t = pg.evaluate("(document.getElementById('bk-status')||{}).innerText||''")
+    check(d.value.suggested_filename.endswith(".zip") and "1 photos" in t and "1 damaged photo" in t, f"one damaged photo is left out and named, the backup still works ({t[:90]})")
+    pg.evaluate("location.hash='#mine/jobs'"); pg.wait_for_timeout(300); pg.evaluate("document.querySelector('.jb-list .jb-row, .jb-list [data-open]').click()"); pg.wait_for_timeout(800)
+    pg.evaluate("(document.querySelector('[data-v=bad1]') || {click(){}}).click()"); pg.wait_for_timeout(500)
+    check(not pg.evaluate("document.getElementById('jf-dlg').open") and not pg.errs, f"tapping a damaged photo asks about it instead of crashing ({pg.errs[:1]})")
+    pg.evaluate("()=>{const o=Storage.prototype.setItem;window.__o=o;Storage.prototype.setItem=function(k,v){if(k==='jpb-x-big')throw new DOMException('full','QuotaExceededError');return o.call(this,k,v)}}")
+    before = pg.evaluate("localStorage.getItem('jpb-jobs')")
+    ok = pg.evaluate("""bkApply({'jpb-jobs':JSON.stringify({jobs:[],goal:8000,before:0}),'jpb-x-big':'1'})""")
+    pg.evaluate("()=>{Storage.prototype.setItem=window.__o;window.RESTORING=false}")
+    check(ok is False and pg.evaluate("localStorage.getItem('jpb-jobs')") == before, "a restore where any part doesn't fit puts everything back instead of saying Restored")
+    check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
+    ctx.close()
+    print("25. Proof camera: no job needed, its own settings, moves into a job, safe in backups")
+    ctx, pg = fresh(permissions=["geolocation"], geolocation={"latitude": 40.3916, "longitude": -111.8508, "accuracy": 8})
+    ctx.add_init_script("if(!sessionStorage.s){sessionStorage.s=1;localStorage.setItem('jpb-setup','1');localStorage.setItem('jpb-jobs',%s)}" % json.dumps(json.dumps(one)))
+    ctx.add_init_script("Object.defineProperty(navigator,'canShare',{value:undefined})")
+    pg.on("dialog", lambda d: d.accept())
+    open_book(pg); pg.evaluate("go('mine','cam')"); pg.wait_for_timeout(300)
+    check(pg.evaluate("!document.getElementById('cam-card').hidden && !!document.querySelector('[data-cam=shoot]')"), "Mine → Proof camera opens with its camera button")
+    CAMF = "new Promise(ok=>{const r=indexedDB.open('jpb-files',1);r.onsuccess=()=>{const q=r.result.transaction('files').objectStore('files').getAll();q.onsuccess=()=>{r.result.close();ok(q.result.map(f=>({id:f.id,job:f.job,s:f.s||'',del:f.del||0,label:(f.proof||{}).job||'',cam:(f.proof||{}).cam||0,hash:(f.proof||{}).hash||'',lat:(f.proof||{}).lat||0})))}}})"
+    pg.fill("#cam-label", "Lot 14 water heater"); pg.wait_for_timeout(700)
+    check(pg.evaluate("JSON.parse(localStorage.getItem('jpb-jobs')).cam.label") == "Lot 14 water heater", "the label is kept")
+    pg.set_input_files("#cam-in", tp); pg.wait_for_timeout(2500)
+    F = pg.evaluate(CAMF)
+    check(len(F) == 1 and F[0]["job"] == "_cam" and F[0]["label"] == "Lot 14 water heater" and F[0]["cam"] == 1 and len(F[0]["hash"]) == 64 and abs(F[0]["lat"] - 40.3916) < 1e-4,
+          f"a photo is stamped with the label and GPS, fingerprinted, and kept with no job ({F})")
+    check(pg.evaluate("document.querySelectorAll('#cam-photos [data-camv]').length") == 1, "it shows in the camera's photos")
+    # its own settings: changing the camera's look leaves job proof photos alone, and the other way round
+    pg.evaluate("document.getElementById('cam-ps').open = true"); pg.wait_for_timeout(200)
+    pg.evaluate("document.querySelector('#cam-ps [data-psv=\"look|hivis\"]').click()"); pg.wait_for_timeout(200)
+    D = pg.evaluate("JSON.parse(localStorage.getItem('jpb-jobs'))")
+    check(D["cam"]["look"] == "hivis" and D["cam"]["label"] == "Lot 14 water heater" and "proof" not in D, "the camera's stamp settings are its own (job proof settings untouched, label kept)")
+    pg.evaluate("document.querySelector('#cam-ps [data-ps=\"show.job\"]').click()"); pg.wait_for_timeout(200)
+    D = pg.evaluate("JSON.parse(localStorage.getItem('jpb-jobs'))")
+    check(D["cam"]["show"]["job"] == 0 and "proof" not in D, "turning the camera's label line off doesn't touch the job setting")
+    pg.evaluate("document.querySelector('#cam-ps [data-ps=\"show.job\"]').click()"); pg.wait_for_timeout(100)
+    # not "photos with no job": never offered for the bulk delete, and in the backup
+    pg.evaluate("go('mine','jobs')"); pg.wait_for_timeout(300); pg.evaluate("document.querySelector('[data-a=set-go]').click()"); pg.wait_for_timeout(900)
+    txt = pg.evaluate("(document.getElementById('jf-use') || {}).innerText || ''")
+    check("In the Proof camera: 1 photo" in txt and "with no job" not in txt, f"camera photos never count as 'photos with no job' ({txt[:120]!r})")
+    pg.evaluate("go('mine','cam')"); pg.wait_for_timeout(300)
+    with pg.expect_download(timeout=15000) as d: pg.evaluate("window.jbBackupAll()")
+    import zipfile; z = zipfile.ZipFile(d.value.path()); man = json.loads(z.read("manifest.json"))
+    check(any(f["job"] == "_cam" for f in man["files"]) and any(n.startswith("files/") for n in z.namelist()), "Back up everything includes camera photos")
+    # move into a job: lands on the job's current stage with its stamp unchanged
+    h0 = F[0]["hash"]
+    pg.evaluate("document.querySelector('#cam-photos [data-camv]').click()"); pg.wait_for_timeout(500)
+    check(pg.evaluate("!!document.getElementById('jf-camto') && document.getElementById('jf-camto').options[0].text") == "Lot 1", "an open camera photo offers the jobs to move it into")
+    pg.evaluate("document.querySelector('[data-a=cam-move]').click()"); pg.wait_for_timeout(800)
+    F = pg.evaluate(CAMF); D = pg.evaluate("JSON.parse(localStorage.getItem('jpb-jobs'))")
+    check(len(F) == 1 and F[0]["job"] == "j1" and F[0]["s"] and F[0]["hash"] == h0 and F[0]["label"] == "Lot 14 water heater", f"Move it files it in the job, on a stage, stamp and fingerprint unchanged ({F})")
+    check(any("Proof camera" in (a.get("t") or "") for a in D["jobs"][0].get("act", [])), "the job's activity log says it came from the Proof camera")
+    check(pg.evaluate("document.querySelectorAll('#cam-photos [data-camv]').length") == 0 and not pg.evaluate("document.getElementById('jf-dlg').open"), "and it leaves the camera's photos")
+    # delete goes to Recently deleted, named as a camera photo
+    pg.set_input_files("#cam-in", tp); pg.wait_for_timeout(2500)
+    pg.evaluate("document.querySelector('#cam-photos [data-camv]').click()"); pg.wait_for_timeout(500)
+    pg.evaluate("document.getElementById('jf-del').click()"); pg.wait_for_timeout(600)
+    F = pg.evaluate(CAMF); D = pg.evaluate("JSON.parse(localStorage.getItem('jpb-jobs'))")
+    cam2 = [f for f in F if f["job"] == "_cam"]
+    check(len(cam2) == 1 and cam2[0]["del"] > 0 and D["bin"] and D["bin"][0]["kind"] == "file" and D["bin"][0]["item"]["job"] == "_cam",
+          "deleting one sends it to Recently deleted as a Proof camera photo, not gone")
+    check(pg.evaluate("document.querySelectorAll('#cam-photos [data-camv]').length") == 0, "and it leaves the camera's photos")
+    # Home: one tap opens the camera
+    pg.evaluate("go('home')"); pg.wait_for_timeout(300)
+    with pg.expect_file_chooser(timeout=3000) as fc: pg.evaluate("document.querySelector('#home-body [data-hj=cam]').click()")
+    check(fc.value.element.get_attribute("id") == "cam-in", "Home's 📷 Proof photo opens the camera on the same tap")
+    fc.value.set_files(tp); pg.wait_for_timeout(2500)
+    check(len([f for f in pg.evaluate(CAMF) if f["job"] == "_cam" and not f["del"]]) == 1, "and that photo goes to the Proof camera")
+    check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors" + (f": {pg.errs}" if pg.errs else ""))
+    ctx.close()
+    ctx, pg = fresh(); ctx.add_init_script("if(!sessionStorage.s){sessionStorage.s=1;localStorage.setItem('jpb-setup','1');localStorage.setItem('jpb-jobs',%s)}" % json.dumps(json.dumps(dict(one, proof={"gps": 0}))))
+    open_book(pg); pg.evaluate("go('mine','cam')"); pg.wait_for_timeout(300)
+    check(pg.evaluate("!document.querySelector('#cam-ps [data-ps=\"gps\"]').checked && !document.getElementById('cam-body').textContent.includes('GPS spot')"), "location off for job proof photos: the Proof camera starts with it off too, so it never asks")
     ctx.close()
     print("23. The app never goes back to an older build (real offline helper on)")
     import http.server, threading, socket
