@@ -1010,6 +1010,30 @@ with sync_playwright() as pw:
     open_book(pg); pg.evaluate("go('mine','cam')"); pg.wait_for_timeout(300)
     check(pg.evaluate("!document.querySelector('#cam-ps [data-ps=\"gps\"]').checked && !document.getElementById('cam-body').textContent.includes('GPS spot')"), "location off for job proof photos: the Proof camera starts with it off too, so it never asks")
     ctx.close()
+    # ---------- 26. Jobs: A–Z big view, icon groups, colors ----------
+    print("26. Jobs: A–Z big view, icon groups, colors")
+    azj = dict(one, peeked=1, seenV=1, jobs=[dict(one["jobs"][0], id=f"z{i}", name=n, pin=(n == "birch"), color=c) for i, (n, c) in enumerate([("Lot 12", "blue"), ("Lot 2", ""), ("Aspen", "teal"), ("birch", "plum"), ("7th St", "")])])
+    ctx, pg = fresh(); ctx.add_init_script("if(!sessionStorage.s){sessionStorage.s=1;localStorage.setItem('jpb-setup','1');localStorage.setItem('jpb-jobs',%s)}" % json.dumps(json.dumps(azj)))
+    open_book(pg); pg.evaluate("location.hash='#jobs/jobs'"); pg.wait_for_timeout(500)
+    pg.click("[data-lay=az]"); pg.wait_for_timeout(400)
+    got = pg.evaluate("[...document.querySelectorAll('.jb-azg')].map(g => g.querySelector('.jb-azh').textContent + ':' + [...g.querySelectorAll('.jb-tile b')].map(b => b.textContent.trim()).join(','))")
+    check(got == ["#:7th St", "A:Aspen", "B:birch", "L:Lot 2,Lot 12"], f"A–Z big puts every job under its first letter, numbers first, Lot 2 before Lot 12 ({got})")
+    check(pg.evaluate("[...document.querySelectorAll('.jb-azbar button')].map(b => b.textContent).join('')") == "#ABL", "the letter row lists only letters that have jobs")
+    check(pg.evaluate("JSON.parse(localStorage.getItem('jpb-jlay'))") == "az", "the layout is remembered")
+    pg.click(".jb-tile[data-open=z2]"); pg.wait_for_timeout(500)
+    check(pg.evaluate("!!document.querySelector('.jb-back')") and "Aspen" in pg.inner_text(".jb-title"), "tapping a tile opens the job")
+    check(pg.evaluate("getComputedStyle(document.querySelector('#jobs-card > .sec-head')).display") == "none", "inside a job, the My jobs heading steps aside")
+    pg.click("[data-fold=details]"); pg.wait_for_timeout(400)
+    check(pg.evaluate("[...document.querySelectorAll('.jb-icp [data-icp]')].filter(p => !p.hidden).length") == 1, "the icon picker shows one group at a time")
+    pg.click(".jb-icp [data-icat='3']"); pg.wait_for_timeout(150); pg.click(".jb-icp [data-ico=heater]"); pg.wait_for_timeout(400)
+    J = "JSON.parse(localStorage.getItem('jpb-jobs')).jobs.find(j => j.id === 'z2')"
+    check(pg.evaluate(J + ".icon") == "heater" and pg.evaluate("document.querySelector('.jb-icp [data-icp]:not([hidden])').dataset.icp") == "3", "picking Water heater saves it, and the picker stays on Equipment")
+    pg.click(".jb-swmore summary"); pg.wait_for_timeout(150); pg.click(".jb-sw [data-col='job|z2|navy']"); pg.wait_for_timeout(400)
+    check(pg.evaluate(J + ".color") == "navy" and pg.evaluate("document.querySelector('.jb-swmore').open"), "a color from More colors saves, and More colors stays open on it")
+    check(pg.evaluate("getComputedStyle(document.querySelector('.jb-title .iso')).color") == pg.evaluate("(() => { const d = document.createElement('i'); d.style.color = 'var(--pal-navy)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })()"), "the job's icon takes its color in the title")
+    check(not pg.errs and not pg.evaluate("window.jpbErrs.length"), "no script errors in A–Z big and the pickers" + (f": {pg.errs}" if pg.errs else ""))
+    ctx.close()
+
     print("23. The app never goes back to an older build (real offline helper on)")
     import http.server, threading, socket
     MODE = {"down": False, "stale": False}
