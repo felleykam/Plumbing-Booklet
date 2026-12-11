@@ -1,5 +1,5 @@
 /* Utah Plumbers Digital Handbook: My jobs. © 2026 Deklan Patrick Kelley. All rights reserved. No copying or reuse without written permission. */
-/* ---------- My jobs (Mine → Jobs). Each job is a timeline of stages (Underground → Final) with the blanks laid out:
+/* ---------- My jobs (the Jobs door). Each job is a timeline of stages (Underground → Final) with the blanks laid out:
    status, dates, lead, checklist, inspections, hours, notes, photos. People (lead, super, inspector…) are their own pages,
    linked from jobs and from notes with [[Name]]. Jobs and people live in jpb-jobs (in Settings → Download backup); photos
    and files live in IndexedDB "jpb-files" with their own zip backup. Own script block, all inside try. */
@@ -12,16 +12,27 @@ const jbD = (x => { if (x && typeof x === "object" && Array.isArray(x.jobs)) ret
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}   /* ask iOS not to clear this app's storage when the phone is low on space */
 if (!Array.isArray(jbD.people)) jbD.people = []; if (!Array.isArray(jbD.builders)) jbD.builders = []; if (!Array.isArray(jbD.subs)) jbD.subs = [];
 const JB = {open: null, person: null, view: "jobs", show: "open", tag: null, edit: null, stage: null, back: null, ckEdit: false, ent: null, hist: []}, JF = {n: 0, cur: null, url: null};
-const JB_STG = [["under", "Underground"], ["rough", "Top-out (rough-in)"], ["gas", "Gas"], ["trim", "Finish (trim)"], ["final", "Final"], ["warr", "Warranty"]];
+const JB_STG = [["under", "Underground"], ["rough", "Rough-in"], ["gas", "Gas"], ["trim", "Finish (trim)"], ["final", "Final"], ["warr", "Warranty"]];
+/* Home → Today: the cards you reach for at each stage (card ids; a card that's gone or in a chapter turned off is skipped) */
+const JB_FOR = {
+  under: ["drains:underground", "grade:slope-and-fall", "drains:building-drain-and-sewer", "phases:before-you-call-it-in"],
+  rough: ["vents:vent-size", "framing:will-it-fit-the-stud", "fixtures:rough-in-heights", "layout:offset-calculator"],
+  gas:   ["sizing:gas-line-sizer", "gas:gas-piping", "gas:combustion-air", "phases:test-log"],
+  trim:  ["trim:trim-out-rest-of-the-house", "trim:trim-a-shower-tub-valve", "trim:toilet-install-step-by-step", "heaters:water-heater-install"],
+  final: ["phases:before-you-call-it-in", "phases:phases-and-inspections", "phases:habits-that-save-callbacks", "heaters:water-heater-install"],
+  warr:  ["mechfix:service-calls-first-checks", "mechfix:shutdowns-leaks-and-freezes", "heaters:water-heater-repair-test-it", "techlines:faucets-and-fixtures"]
+};
+const jbForHtml = k => { const S = (JB_FOR[k] || []).map(p => SECTIONS.find(x => x.dataset.pid === p)).filter(s => s && !(typeof tabMode === "function" && tabMode(s.dataset.g) === "off"));
+  return S.length ? `<p class="card-h">For ${esc(JB_SNAME[k])}</p><div class="chips home-chips hm-for">${S.map(s => `<button type="button" data-see="${s.dataset.pid}">${esc(s.querySelector("h2").textContent)}</button>`).join("")}</div>` : ""; };
 const JB_SNAME = Object.fromEntries(JB_STG);
-/* every job has Underground, Top-out and Finish; Gas, Final and Warranty are extras you add to a job when it needs them */
+/* every job has Underground, Rough-in and Finish; Gas, Final and Warranty are extras you add to a job when it needs them */
 const JB_XTRA = ["gas", "final", "warr"];
 const jbStages = j => JB_STG.filter(([k]) => !JB_XTRA.includes(k) || (j.xs || []).includes(k));
 const JB_SST = {todo: "To do", doing: "Doing", done: "Done", skip: "Skip"};
 const JB_ICON = {todo: "○", doing: "●", done: "✓", skip: "–"};
 /* starting checklists: the book's "Before you call it in" lists, and the Phases card's lines for gas and trim */
 const JB_TPL = {under: () => CK.under, rough: () => CK.rough, final: () => CK.final,
-  gas: () => ["Gas piping under test (often the same visit as top-out)", "Test pressure and hold time logged in the Test log"],
+  gas: () => ["Gas piping under test (often the same visit as rough-in)", "Test pressure and hold time logged in the Test log"],
   trim: () => ["Toilets set", "Faucets and sinks set", "Disposer hooked up", "Water heater hooked up", "Hose bibbs on"], warr: () => []};
 const JB_ROLES = ["Lead", "Superintendent", "Builder / GC", "Homeowner", "Inspector", "Supply house", "Other"];
 const JB_PAL = ["red", "coral", "maroon", "orange", "tan", "yellow", "olive", "lime", "green", "mint", "teal", "sky", "blue", "navy", "indigo", "purple", "plum", "magenta", "pink", "brown", "gray", "slate", "charcoal"];
@@ -63,7 +74,7 @@ function jbWrite(){ if (JB_LOCK || JB_STALE){ if (JB_STALE && !JB_LOCK) JB_LOCK 
   localStorage.setItem("jpb-jobs", JSON.stringify(jbD)); jbRev++; try { localStorage.setItem(JB_REV, String(jbRev)); } catch(e){} return true; }
 const jbSave = noCount => { clearTimeout(jbT); if (window.RESTORING) return; JB_IX = null; JB_AC = new WeakMap(); let ok = true; noCount = noCount === true && !jbDirty; jbDirty = false;   /* true: not a change (just opened a job), so it doesn't push toward the backup reminder */
   try { if (!jbWrite()) return false; } catch(e){ ok = false; }
-  try { if (typeof drawNums === "function") drawNums(); } catch(e){}   /* Contacts → My numbers lists job people too */
+  try { if (typeof drawNums === "function") drawNums(); } catch(e){}   /* Call → My numbers lists job people too */
   if (!ok){   /* every failed save says so, after this tap's own "Added" message so that one can't cover it (it used to wait a minute, and a note added meanwhile looked saved) */
     setTimeout(() => toast("<b>Jobs didn't save:</b> this phone's space for them is full. Back up (Settings → Backup &amp; reset → Back up everything), then delete finished jobs.", 9000), 0); }
   if (ok && !noCount) try { localStorage.setItem("jpb-chg", String((+localStorage.getItem("jpb-chg") || 0) + 1)); } catch(e){}
@@ -259,7 +270,7 @@ function jbTplSet(k, list){ if (!JB_SNAME[k]) return; const L = Array.isArray(li
   if (Array.isArray(list)) jbD.tpl = Object.assign({}, jbD.tpl, {[k]: L}); else if (jbD.tpl) delete jbD.tpl[k]; }
 /* Inspect → Before you call it in reads and edits these same lists */
 window.jbTplGet = k => jbTpl(k).slice();
-window.jbPeople = () => jbD.people.slice();   /* Contacts → My numbers lists these (this file runs inside try, so jbD isn't global) */
+window.jbPeople = () => jbD.people.slice();   /* Call → My numbers lists these (this file runs inside try, so jbD isn't global) */
 window.jbTplMine = k => Array.isArray((jbD.tpl || {})[k]);
 window.jbTplPut = (k, list) => { jbTplSet(k, list); jbSave(); if (!JB.open && !JB.person && !JB.ent && JB.view === "set") jbDraw(); };
 { const old = store.get("jpb-ck-my", null);   /* the Inspect page's own lists from before: they become the starting lists, unless a job's saved list is already there */
@@ -409,7 +420,7 @@ const jnEntry = e => !jbD.jnFull && JB.edit !== e.id && !JN_OPENED.has(e.id) ? j
   : `<article class="jn-e"><header><span>${jnWhen(e)}${jnStg(e)}${e.ed ? ` · edited ${jbShort(e.ed)}` : ""}</span><span class="jn-hb"><button type="button" class="jb-x jn-pin" data-jnpin="${e.id}" aria-pressed="${!!e.pin}" aria-label="${e.pin ? "Unpin" : "Pin"} this note">📌</button>${jbD.jnFull ? "" : `<button type="button" class="jb-x" data-jnx="${e.id}" aria-expanded="true" aria-label="Fold this note">▴</button>`}<button type="button" class="jb-x" data-edit="${e.id}" aria-label="Edit this note">✎</button></span></header><div class="jn-b">${jnMd(e.b, e.id, e.d)}</div>${(e.hist || []).length ? `<details class="jn-hist"><summary>Earlier versions · ${e.hist.length}</summary>${e.hist.slice().reverse().map(v => `<div class="jn-hv"><p class="jn-hvh">Said this until ${esc(jbWhenAt(v.until))}${v.d !== e.d ? ` · dated ${esc(jbNice(v.d))}` : ""}</p><div class="jn-b">${jnMd(v.b, "h", v.d).replace(/data-tk=/g, "disabled data-tk=")}</div></div>`).join("")}</details>` : ""}</article>`;
 const JN_CHEAT = [
   ["[[Sam|the lead]]", "A link that shows your own words."],
-  ["# Top-out walk", "A heading. Two ## for a smaller one."],
+  ["# Rough-in walk", "A heading. Two ## for a smaller one."],
   ["**bold** *italic* ==highlight== ~~done~~", "Bold, italic, highlighted, struck out."],
   ["- 3/4 PEX\n  - 2 elbows\n1. first\n2. second", "Lists. Two spaces in front tuck a line under the one above; numbers keep their order."],
   ["> strap the 3/4 in the garage", "A quote: what the inspector said, word for word."],
@@ -484,7 +495,7 @@ function jnIntro(n){
   <p class="note"><b>Good notes are short, same-day and specific:</b> what got done, what didn't and why (delays!), who said what (use a <code>&gt;</code> quote), and a photo of anything that'll be hidden behind drywall. Every model and serial you install: write it as <code>Serial: …</code> so it's there for a warranty call.</p>
 </div></details>`;
 }
-/* the rules for every job (My jobs → Jobs settings → Rules for every job), shown live at the top of each job's notes, read-only there */
+/* the rules for every job (Jobs → Jobs settings → Rules for every job), shown live at the top of each job's notes, read-only there */
 /* who's taking the photos and making the reports: filled in once by whoever uses this phone; it goes on new proof photos and every report */
 const jbTechPub = () => { const T = jbD.tech || {}; return [T.n, T.co, T.ph].map(x => String(x || "").trim()).filter(Boolean).join(" · "); };   /* shown: no license number */
 const jbTech = () => { const T = jbD.tech || {}; return [T.n, T.lic && "Lic " + T.lic, T.co, T.ph].map(x => String(x || "").trim()).filter(Boolean).join(" · "); };
@@ -496,7 +507,7 @@ const jbTechHtml = () => { const T = jbD.tech || {}, f = (k, label, ph, type = "
 const JF_PSL = [["time", "Date & time", "Strongly recommended: without it a proof photo proves very little."], ["job", "Job name"], ["addr", "Address"], ["stage", "Stage"],
   ["item", "Checklist or punch item", "When the photo checks one off."], ["by", "Your name, company, phone", "From Technician (you) above."], ["gps", "GPS coordinates", "Printed on the photo. Needs Record location on."]];
 const JF_CAML = [["time", "Date & time", "Strongly recommended: without it a proof photo proves very little."], ["job", "Label", "What or where, typed above the camera button."],
-  ["by", "Your name, company, phone", "From My jobs → Settings → Technician (you)."], ["gps", "GPS coordinates", "Printed on the photo. Needs Record location on."]];
+  ["by", "Your name, company, phone", "From Jobs → Settings → Technician (you)."], ["gps", "GPS coordinates", "Printed on the photo. Needs Record location on."]];
 const jfPSId = w => w === "cam" ? "cam-ps" : "jf-ps", jfPSL = w => w === "cam" ? JF_CAML : JF_PSL;
 const jfPSSum = w => { const ps = jfPS(w); return `${w === "cam" ? "Stamp settings" : "Proof photos"} · ${jfPSL(w).filter(([k]) => ps.show[k]).length + (ps.custom.trim() ? 1 : 0)} lines · ${ps.gps ? "location on" : "location off"}`; };
 const jfPSHtml = w => { const ps = jfPS(w), I = jfPSId(w), seg = (k, opts) => `<div class="seg jb-seg" role="group" aria-label="${k}">${opts.map(([v, t]) => `<button type="button" data-psv="${k}|${v}" aria-pressed="${ps[k] === v}">${t}</button>`).join("")}</div>`,
@@ -511,10 +522,10 @@ const jfPSHtml = w => { const ps = jfPS(w), I = jfPSId(w), seg = (k, opts) => `<
   <p class="jn-prevh">Look</p>${seg("look", [["dark", "Dark"], ["light", "Light"], ["hivis", "Hi-vis"]])}
   <p class="jn-prevh">Location</p>${chk("gps", ps.gps, "Record location with proof photos", "Off: the app never asks for your location, and the photo and card say Location off.")}
   <p class="jn-prevh">Proof card</p>${chk("card.gps", ps.card.gps, "Show where it was taken (GPS and a Maps link)")}${chk("card.fp", ps.card.fp, "Show the fingerprint", "A code that proves the photo hasn't been edited since it was stamped.")}
-  <p class="note">These change new ${w === "cam" ? "Proof camera photos" : "proof photos on jobs"} and every proof card you make from now on${w === "cam" ? " (job proof photos have their own settings in My jobs → Settings)" : " (the Proof camera has its own)"}. Photos already taken keep their stamp: it's part of the picture.</p>
+  <p class="note">These change new ${w === "cam" ? "Proof camera photos" : "proof photos on jobs"} and every proof card you make from now on${w === "cam" ? " (job proof photos have their own settings in Jobs → Settings)" : " (the Proof camera has its own)"}. Photos already taken keep their stamp: it's part of the picture.</p>
   <div class="set-btns"><button type="button" class="btn ghost" data-a="ps-reset">Back to the defaults</button></div></div></details>`; };
 async function jfPSPreview(w){ const im = $(jfPSId(w) + "prev"); if (!im) return; const ps = jfPS(w), W = 900, H = 600, c = document.createElement("canvas"), j = jbPickJobs()[0] || {};
-  const P = {at: Date.now(), job: w === "cam" ? ps.label.trim() || "Lot 121 water heater" : j.name ? jbName(j) : "Lot 121", addr: (j.a || "").trim() || "1209 W Bainbridge Dr", stage: "Top-out", item: "Nail plates on every stud hole", tech: jbTechPub() || "Your name · Your company", lat: 40.3916, lon: -111.8508, acc: 6};
+  const P = {at: Date.now(), job: w === "cam" ? ps.label.trim() || "Lot 121 water heater" : j.name ? jbName(j) : "Lot 121", addr: (j.a || "").trim() || "1209 W Bainbridge Dr", stage: "Rough-in", item: "Nail plates on every stud hole", tech: jbTechPub() || "Your name · Your company", lat: 40.3916, lon: -111.8508, acc: 6};
   const band = jfStampLayout(W, jfStampLines(P, ps), ps), on = band.on && band.h < H * .6; c.width = W; c.height = H + (on ? 0 : band.h); const x = c.getContext("2d");
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#c9b79c"); g.addColorStop(1, "#8f8270"); x.fillStyle = g; x.fillRect(0, 0, W, H);   /* a stand-in wall: studs and a pipe */
   x.fillStyle = "#d8c39a"; for (let i = 60; i < W; i += 180) x.fillRect(i, 0, 40, H); x.fillStyle = "#9aa3ab"; x.fillRect(0, H * .45, W, 34); x.fillStyle = "#e33"; x.fillRect(W * .62, 0, 26, H);
@@ -614,6 +625,9 @@ const jnPlain = (x, base) => x.replace(/^\s*([-*+] \[[ xX]\]|[-*+•](?=\s)|\d+[
 /* a note in one line: its content lines (headings skipped, unless that's all there is), joined with dots */
 const jnGist = (e, n = 3) => { const L = String(e.b || "").split("\n"), body = L.filter(x => !/^\s*#{1,3}\s/.test(x)).map(x => jnPlain(x, e.d)).filter(Boolean);
   return (body.length ? body : L.map(x => jnPlain(x, e.d)).filter(Boolean)).slice(0, n).join(" · "); };
+/* line icons for the job buttons (they follow the text colour in every look) */
+const JB_SVG = {map: '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>', call: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', hours: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>', cam: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>', doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>', send: '<path d="M12 3v12M7 8l5-5 5 5M5 13v8h14v-8"/>'};
+const jbSvg = k => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${JB_SVG[k]}</svg>`;
 const jbRow = (j, attr = "data-open", extra = "", inSub = false) => { const n = jbNext(j), c = cityById(j.city), tk = jbTasks(j), qs = jbQs(j), cs = jbStageNow(j);
   const act = jbStages(j).filter(([k]) => j.stages[k].st !== "skip"), done = act.filter(([k]) => j.stages[k].st === "done").length;
   return `<button type="button" class="jb-row${j.color ? " jb-colored" : ""}"${j.color ? ` style="--jc:var(--pal-${j.color})"` : ""} ${attr}="${j.id}"${n && n.d < jbDay() && attr === "data-open" ? ` data-ostage="${esc(n.s)}"` : ""}><b>${j.pin ? '<span class="jb-pin" aria-label="Pinned">📌</span> ' : ""}${jbIco(jbIcon(j))}${esc(jbName(j))}</b><span>${[(j.name || "").trim() && j.a, !inSub && eName("sub", j.sub), j.who, c && c.n, pName(j.lead) && "Lead " + pName(j.lead)].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</span>`
@@ -671,8 +685,9 @@ function jbGroups(L){
   const byB = new Map(); L.forEach(j => { const k = eById("bld", j.bld) ? j.bld : ""; if (!byB.has(k)) byB.set(k, []); byB.get(k).push(j); });
   const byName = t => (x, y) => !x ? 1 : !y ? -1 : eName(t, x).localeCompare(eName(t, y));
   return [...byB.keys()].sort(byName("bld")).map(bk => { const jobs = byB.get(bk), fk = "b:" + (bk || "none");
-    let h = tw(fk, bk ? eName("bld", bk) : "No builder", jobs.length, bk ? "bld|" + bk : "", 1);
-    if (!jbD.fold[fk]){ const byS = new Map(); jobs.forEach(j => { const k = eById("sub", j.sub) ? j.sub : ""; if (!byS.has(k)) byS.set(k, []); byS.get(k).push(j); });
+    const solo = !bk && byB.size === 1;   /* no builders at all: skip a "No builder" heading that says nothing */
+    let h = solo ? "" : tw(fk, bk ? eName("bld", bk) : "No builder", jobs.length, bk ? "bld|" + bk : "", 1);
+    if (solo || !jbD.fold[fk]){ const byS = new Map(); jobs.forEach(j => { const k = eById("sub", j.sub) ? j.sub : ""; if (!byS.has(k)) byS.set(k, []); byS.get(k).push(j); });
       const subs = [...byS.keys()].sort(byName("sub"));
       h += subs.map(sk => { const js = byS.get(sk), k2 = "s:" + (bk || "none") + ":" + (sk || "none"), rows = `<div class="jb-list jb-tl">${js.map(j => jbRow(j, "data-open", "", !!sk)).join("")}</div>`;
         if (subs.length === 1 && !sk) return rows;   /* no subdivisions under this builder: no extra level */
@@ -733,7 +748,7 @@ function jbSetHtml(){
   ${jfPSHtml()}
   ${jbRSHtml()}
   <details class="explain jb-fold jb-rulesd" id="jb-rules-h"><summary>Rules for every job${rl ? ` · ${rl} line${rl === 1 ? "" : "s"}` : ""}</summary><div>
-  <div class="calc"><label for="jb-rules" class="wide">Shows at the top of every job's notes<textarea id="jb-rules" class="jn-ta" rows="4" placeholder="Test every top-out at 100 psi for 15 min. !! No push fittings inside walls. Photo every stub-up before drywall.">${esc(jbD.rules || "")}</textarea></label></div>
+  <div class="calc"><label for="jb-rules" class="wide">Shows at the top of every job's notes<textarea id="jb-rules" class="jn-ta" rows="4" placeholder="Test every rough-in at 100 psi for 15 min. !! No push fittings inside walls. Photo every stub-up before drywall.">${esc(jbD.rules || "")}</textarea></label></div>
   <p class="note">Same marks as notes (<code>!!</code> warning, <code>#</code> heading). Put to-dos in a job's own notes: boxes here can't be ticked.</p></div></details>
   ${jbTplHtml()}
   <details class="explain jb-fold jb-rulesd" id="jb-rpre-h"${JB.rpreOpen ? " open" : ""}><summary>Room presets · ${jrPre().length} rooms to tap</summary><div>
@@ -962,7 +977,7 @@ function jbJobHtml(j){
   ${(eById("sub", j.sub) || {}).gate ? `<p class="jb-gate">🔑 Gate: <b>${esc(eById("sub", j.sub).gate)}</b> <button type="button" class="linkish" data-ent="sub|${j.sub}" aria-label="Change the gate code on the ${esc(eName("sub", j.sub))} page">change ›</button></p>` : ""}<p class="jb-sub">${esc([(j.name || "").trim() && addr, eName("sub", j.sub), eName("bld", j.bld), c && c.n].filter(Boolean).join(" · ")) || "Add a name and address in Job details below."}</p>
   <div class="jb-chips"><span class="badge jb-sbadge jt-k-${hs}">${esc(JB_SNAME[hs])}</span><span class="badge">${hDone} of ${hAct.length} stages</span>${j.st !== "open" ? `<span class="badge">${JB_ST[j.st]}</span>` : ""}${tk ? `<span class="badge">☐ ${tk} to do</span>` : ""}${hLead ? `<span class="badge">Lead ${esc(hLead.n)}</span>` : ""}</div>
   ${j.st === "open" && c && window.wxJobLine ? wxJobLine(c.n, j.id) : ""}
-  <div class="set-btns jb-hacts">${addr ? `<a class="btn ghost" href="https://maps.apple.com/?daddr=${q}" target="_blank" rel="noopener"><span class="jb-hi" aria-hidden="true">🧭</span>Map</a>` : ""}${hLead && pTel(hLead) ? `<a class="btn ghost" href="tel:${pTel(hLead)}"><span class="jb-hi" aria-hidden="true">📞</span>Call ${esc(hLead.n.split(" ")[0])}</a>` : ""}${jbHrsOn() ? `<button type="button" class="btn ghost" data-a="hd-hrs" aria-expanded="${JB.hrsBox === j.id}"><span class="jb-hi" aria-hidden="true">⏱</span>Hours</button>` : ""}<button type="button" class="btn ghost" data-a="hd-proof"><span class="jb-hi" aria-hidden="true">📷</span>Proof</button><button type="button" class="btn ghost" data-a="job-report"><span class="jb-hi" aria-hidden="true">${JF.rep && JF.rep.jid === j.id && !JF.rep.k ? "📤" : "📄"}</span>${JF.rep && JF.rep.jid === j.id && !JF.rep.k ? "Send" : "Report"}</button></div>
+  <div class="set-btns jb-hacts">${addr ? `<a class="btn ghost" href="https://maps.apple.com/?daddr=${q}" target="_blank" rel="noopener"><span class="jb-hi" aria-hidden="true">${jbSvg("map")}</span>Map</a>` : ""}${hLead && pTel(hLead) ? `<a class="btn ghost" href="tel:${pTel(hLead)}"><span class="jb-hi" aria-hidden="true">${jbSvg("call")}</span>Call ${esc(hLead.n.split(" ")[0])}</a>` : ""}${jbHrsOn() ? `<button type="button" class="btn ghost" data-a="hd-hrs" aria-expanded="${JB.hrsBox === j.id}"><span class="jb-hi" aria-hidden="true">${jbSvg("hours")}</span>Hours</button>` : ""}<button type="button" class="btn ghost" data-a="hd-proof"><span class="jb-hi" aria-hidden="true">${jbSvg("cam")}</span>Proof</button><button type="button" class="btn ghost" data-a="job-report"><span class="jb-hi" aria-hidden="true">${jbSvg(JF.rep && JF.rep.jid === j.id && !JF.rep.k ? "send" : "doc")}</span>${JF.rep && JF.rep.jid === j.id && !JF.rep.k ? "Send" : "Report"}</button></div>
   </div>
   ${JB.hrsBox === j.id ? `<div class="jb-left jb-hrsq"><p class="jb-lefth">Log hours</p><div class="calc">
     <label for="jhq-d">Date<input id="jhq-d" type="date" value="${jbDay()}" max="${jbDay()}"></label>
@@ -1120,7 +1135,7 @@ function jbHistSync(){ try {
 addEventListener("popstate", e => {
   if (JB_HIGN > 0){ JB_HIGN--; return; }   /* our own step back after ‹ Back */
   const st = e.state || {}, want = +st.jb || 0;
-  if (st.g === "mine" && st.s === "jobs" && want < JB_HD && jbDepth() > 0){ JB_HD = want; JB_HIGN = 0; if (JB.view === "set" && !JB.open && !JB.person && !JB.ent){ JB.view = "jobs"; jbDraw(); jbTop(); } else jbBack(); }
+  if (st.s === "jobs" && want < JB_HD && jbDepth() > 0){ JB_HD = want; JB_HIGN = 0; if (JB.view === "set" && !JB.open && !JB.person && !JB.ent){ JB.view = "jobs"; jbDraw(); jbTop(); } else jbBack(); }
 });
 const jbTouch = o => { jbBump(o); jbSave(); jbDraw(); };
 const jbTop = () => { const c = $("jobs-card"); if (c) c.scrollIntoView({block: "start"}); };
@@ -1408,7 +1423,7 @@ B.addEventListener("click", e => { const x = e.target.closest("[data-jnx]"), m =
   if (!x) return; const id = x.dataset.jnx; JN_OPENED.has(id) ? JN_OPENED.delete(id) : JN_OPENED.add(id); jbDraw();
   const f = B.querySelector(`[data-jnx="${CSS.escape(id)}"]`); if (f) f.focus({preventScroll: true}); });
 /* Proof photo settings: saved as you change them; only the preview and the summary redraw, so the page doesn't jump */
-/* w: "proof" for job proof photos (in My jobs → Settings), "cam" for the Proof camera's own (on its page, root R) */
+/* w: "proof" for job proof photos (in Jobs → Settings), "cam" for the Proof camera's own (on its page, root R) */
 function jfPSWire(R, w){ const I = jfPSId(w), K = w === "cam" ? "cam" : "proof", OPEN = w === "cam" ? "camPsOpen" : "psOpen";
   const set = (path, v) => { const o = Object.assign({}, jfPS(w)); const [a, b] = path.split("."); if (b) o[a] = Object.assign({}, o[a], {[b]: v}); else o[a] = v; jbD[K] = o; jbSave(); };
   const after = () => { jfPSPreview(w); const d = $(I); if (d) d.querySelector("summary").textContent = jfPSSum(w); };
@@ -1555,7 +1570,7 @@ function jbQuickHtml(j){
   return `<div class="jq-top"><h2 id="jq-h">${jbIco(jbIcon(j))}${esc(jbName(j))}</h2><button type="button" class="jb-x" data-qa="close" aria-label="Close quick view">✕</button></div>
   <p class="jq-sub">${esc([JB_SNAME[k], `${done} of ${jbStages(j).length} stages`, lead && "Lead " + lead.n].filter(Boolean).join(" · "))}${jbArch(j) ? " · 🗄 Archived" : ""}</p>
   ${addr ? `<p class="jq-addr">${esc(addr)}</p>` : ""}
-  <div class="set-btns jq-acts jb-hacts">${addr ? `<a class="btn ghost" href="https://maps.apple.com/?daddr=${q}" target="_blank" rel="noopener"><span class="jb-hi" aria-hidden="true">🧭</span>Map</a>` : ""}${lead && pTel(lead) ? `<a class="btn ghost" href="tel:${pTel(lead)}"><span class="jb-hi" aria-hidden="true">📞</span>Call ${esc(lead.n.split(" ")[0])}</a>` : ""}<button type="button" class="btn ghost" data-qa="proof"><span class="jb-hi" aria-hidden="true">📷</span>Proof photo</button></div>
+  <div class="set-btns jq-acts jb-hacts">${addr ? `<a class="btn ghost" href="https://maps.apple.com/?daddr=${q}" target="_blank" rel="noopener"><span class="jb-hi" aria-hidden="true">${jbSvg("map")}</span>Map</a>` : ""}${lead && pTel(lead) ? `<a class="btn ghost" href="tel:${pTel(lead)}"><span class="jb-hi" aria-hidden="true">${jbSvg("call")}</span>Call ${esc(lead.n.split(" ")[0])}</a>` : ""}<button type="button" class="btn ghost" data-qa="proof"><span class="jb-hi" aria-hidden="true">${jbSvg("cam")}</span>Proof photo</button></div>
   ${glance ? `<p class="jq-h">At a glance</p><p class="jq-p">${esc(jnGist(glance, 6))}</p>` : ""}
   <p class="jq-h">What's next${N.length ? " · " + N.length : ""}</p>${N.length ? jbNextHtml(N, 7, "jq-list") : `<p class="jq-p">Nothing open. No inspection booked.</p>`}
   <p class="jq-p">${esc(JB_SNAME[k])} checklist ${C.done} of ${C.total}${N.some(x => x.insp) ? "" : " · no inspection booked"}</p>
@@ -1574,7 +1589,7 @@ function jbQuick(id){ const j = jbD.jobs.find(x => x.id === id); if (!j) return;
 function jbQuickClose(){ if (JQ.hidden) return; JQ.classList.remove("on"); jqId = null; setTimeout(() => { if (!JQ.classList.contains("on")) JQ.hidden = true; }, 220);
   if (jqBack && jqBack.isConnected && jqBack.focus) jqBack.focus({preventScroll: true}); }
 const jbGoJob = (id, stage) => { JF.n = 0; JB.room = null; JB.edit = null; JB.person = null; JB.ent = null; JB.hist = []; JB.view = "jobs"; JB.rowEdit = null; JB.open = id; JB.stage = stage || null;
-  go("mine", "jobs"); jbDraw(); if (stage) jbOpenStage(); else jbTop(); };
+  go("jobs", "jobs"); jbDraw(); if (stage) jbOpenStage(); else jbTop(); };
 JQ.addEventListener("click", e => { const b = e.target.closest("[data-qa]"); if (!b) return; const id = jqId, a = b.dataset.qa;
   if (a === "close"){ jbQuickClose(); return; }
   const j = jbD.jobs.find(x => x.id === id); jbQuickClose(); if (!j) return;
@@ -1597,7 +1612,7 @@ window.jbCkJobs = ph => { if (!JB_SNAME[ph]) return ""; const nm = JB_SNAME[ph].
   <div class="jb-in"><p class="note">The ticks above are a scratch list, not saved to any job. Tap a job to tick its ${nm} list instead: each check gets a date and goes in that job's report.</p></div>
   ${J.length ? `<div class="jb-list">${J.map(j => { const C = jbCk(j, ph), has = jbStages(j).some(([k]) => k === ph);
     return `<button type="button" class="jb-row" data-ckjob="${j.id}|${ph}"><b>${jbIco(jbIcon(j))}${esc(jbName(j))} ›</b><span>${has ? `${nm} checklist · ${C.done} of ${C.total} checked` : `No ${nm} stage on this job yet · tap to add it`}</span></button>`; }).join("")}</div>`
-    : `<div class="jb-in"><p class="note">No active jobs. Add one in Mine → Jobs.</p></div>`}`; };
+    : `<div class="jb-in"><p class="note">No active jobs. Add one in Jobs.</p></div>`}`; };
 document.addEventListener("click", e => { const b = e.target.closest("[data-ckjob]"); if (!b) return;
   const [id, k] = b.dataset.ckjob.split("|"), j = jbD.jobs.find(x => x.id === id); if (!j || !JB_SNAME[k]) return;
   if (JB_XTRA.includes(k) && !j.xs.includes(k)){ j.xs.push(k); jbAct(j, `+ Stage added: ${JB_SNAME[k]}`, k); jbBump(j); jbSave(); }
@@ -1619,21 +1634,21 @@ window.jbWxRedraw = () => { const B0 = $("jb-body"), ae = document.activeElement
 const jbPickJobs = () => jbD.jobs.filter(j => j.st !== "done" && !jbArch(j)).sort((a, b) => (+!!b.pin - +!!a.pin) || jbLast(b) - jbLast(a));
 window.jbHrsJobs = h => { h = Math.round(+h * 100) / 100; if (!(h > 0 && h <= 24) || !jbHrsOn()) return ""; const J = jbPickJobs().slice(0, 4);
   return J.length ? `<p class="note">Log ${jbHr(h)} hr on a job. You pick the date and stage there; it counts toward your license hours.</p><div class="jb-list">${J.map(j => `<button type="button" class="jb-row" data-hrsjob="${j.id}|${h}"><b>${jbIco(jbIcon(j))}${esc(jbName(j))} ›</b><span>${esc(JB_SNAME[jbStageNow(j)])} · ${jbHr(j.hrs.reduce((n, x) => n + (+x.h || 0), 0))} hr logged so far</span></button>`).join("")}</div>`
-    : `<p class="note">Add a job in Mine → Jobs to log these hours toward your license.</p>`; };
+    : `<p class="note">Add a job in Jobs to log these hours toward your license.</p>`; };
 document.addEventListener("click", e => { const b = e.target.closest("[data-hrsjob]"); if (!b) return; const [id, h] = b.dataset.hrsjob.split("|"); if (!jbD.jobs.some(j => j.id === id)) return;
   JB.hrsBox = id; jbGoJob(id); const i = $("jhq-h"); if (i){ i.value = h; i.focus({preventScroll: true}); } });
 /* Test log → a job: the job whose name or address matches "Job / area" first */
 window.jbTestPick = (where, i) => { const w = String(where || "").trim().toLowerCase(), hit = j => !!w && [j.name, j.a].some(v => (v || "").trim().toLowerCase() === w || (w.length > 2 && (v || "").toLowerCase().includes(w)));
   const J = jbPickJobs(), L = [...J.filter(hit), ...J.filter(j => !hit(j))].slice(0, 5);
   return L.length ? `<p class="note">Add this test to a job's notes (it goes on the stage you're on, or Gas for a gas test):</p><div class="jb-list">${L.map(j => `<button type="button" class="jb-row" data-tljob="${j.id}|${i}"><b>${jbIco(jbIcon(j))}${esc(jbName(j))} ›</b><span>${esc(JB_SNAME[jbStageNow(j)])}</span></button>`).join("")}</div>`
-    : `<p class="note">No active jobs. Add one in Mine → Jobs.</p>`; };
+    : `<p class="note">No active jobs. Add one in Jobs.</p>`; };
 window.jbAddNote = (id, b, hint, d) => { const j = jbD.jobs.find(x => x.id === id); if (!j || !String(b).trim()) return "";
   const k = hint && jbStages(j).some(([x]) => x === hint) ? hint : jbStageNow(j);
   j.log.push({id: jbId(), d: /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d : jbDay(), at: Date.now(), b: String(b), s: k}); jbAct(j, "📝 Note added from the Test log", k); jbBump(j); jbSave();
   if (JB.open === id) jbDraw(); return `${jbName(j)} · ${JB_SNAME[k].replace(/ \(.*\)$/, "")}`; };
 
-/* tap Mine → Jobs while already there: back to the job list (a blank new job isn't kept, same as ‹ Back) */
-document.addEventListener("click", e => { const b = e.target.closest('button[data-sub="jobs"], nav.tabs button[data-group="mine"]'); if (!b || nav.group !== "mine" || nav.sub !== "jobs") return;
+/* tap Jobs while already there: back to the job list (a blank new job isn't kept, same as ‹ Back) */
+document.addEventListener("click", e => { const b = e.target.closest('button[data-sub="jobs"], nav.tabs button[data-door="jobs"]'); if (!b || nav.group !== "jobs" || nav.sub !== "jobs") return;
   if (!JB.open && !JB.person && !JB.ent && JB.view !== "set") return;
   for (let i = 0; i < 50 && (JB.open || JB.person || JB.ent); i++) jbBack();
   JB.view = "jobs"; JB.hrsBox = null; JB.colOpen = false; jbDraw(); }, true);
@@ -1642,7 +1657,7 @@ document.addEventListener("click", e => { const b = e.target.closest('button[dat
 /* Home → Today: the job you're on (pinned first, else the one changed last), with its weather, what's next and one-tap jumps */
 const jbToday = () => jbD.jobs.filter(j => j.st === "open" && !jbArch(j)).sort((a, b) => (+!!b.pin - +!!a.pin) || jbLast(b) - jbLast(a))[0] || null;
 window.jobsToday = () => {
-  if (!(nav.group === "mine" && nav.sub === "jobs")) jbTidy(true);
+  if (!(nav.group === "jobs" && nav.sub === "jobs")) jbTidy(true);
   const j = jbToday(); if (!j) return "";
   const c = cityById(j.city), addr = (j.a || "").trim(), k = jbStageNow(j), N = jbNextUp(j), H = jbHours();
   return `<div class="hm-today"><p class="card-h">Today <button type="button" class="linkish" data-hj="${j.id}">Open the job ›</button></p>
@@ -1650,13 +1665,13 @@ window.jobsToday = () => {
       <span class="jb-tags"><span class="badge jb-sbadge jt-k-${k}">${esc(JB_SNAME[k])}</span>${H.today && jbHrsOn() ? `<span class="badge">⏱ ${jbHr(H.today)} hr today</span>` : ""}</span></button>
     ${c ? (window.wxJobLine ? wxJobLine(c.n, j.id) : "") : `<p class="note hm-hint">No city on this job yet: add it in the job's details and the weather and map follow it.</p>`}
     ${N.length ? jbNextHtml(N, 3, "jb-leftl hm-next") : `<p class="note">Nothing open on this job. Nice.</p>`}
+    ${jbForHtml(k)}
     <div class="hm-acts">${jbHrsOn() ? `<button type="button" class="btn" data-hj="hrs:${j.id}">⏱ Log hours</button>` : ""}<button type="button" class="btn ghost" data-hj="note:${j.id}">📝 Note</button><button type="button" class="btn ghost" data-hj="ck:${j.id}">☑ Checklist</button>${addr ? `<a class="btn ghost" href="https://maps.apple.com/?daddr=${encodeURIComponent(addr + (c ? ", " + c.n + ", UT" : ""))}" target="_blank" rel="noopener">🧭 Map</a>` : ""}</div></div>`;
 };
 window.jobsHome = () => {
-  if (!(nav.group === "mine" && nav.sub === "jobs")) jbTidy(true);   /* away from My jobs: a blank new job doesn't sit on Home */
+  if (!(nav.group === "jobs" && nav.sub === "jobs")) jbTidy(true);   /* away from My jobs: a blank new job doesn't sit on Home */
   const tj = jbToday(), open = jbD.jobs.filter(j => j.st === "open" && !jbArch(j) && (!tj || j.id !== tj.id)).sort((a, b) => (b.pin - a.pin) || b.t - a.t).slice(0, 3), H = jbHours();
-  return `<div class="set-btns"><button type="button" class="btn ghost" data-hj="cam">📷 Proof photo</button></div>`
-    + `<p class="card-h">${tj ? "Other jobs" : "My jobs"} <button type="button" class="linkish" data-hj="all">All</button> <button type="button" class="linkish" data-hj="new">+ New</button></p>`
+  return `<div class="hm-jh"><p class="card-h">${tj ? "Other jobs" : "My jobs"}</p><button type="button" class="btn ghost" data-hj="all">All jobs</button><button type="button" class="btn" data-hj="new">+ New job</button></div>`
     + (open.length ? `<div class="jb-list jb-mini">${open.map(j => jbRow(j, "data-hj")).join("")}</div>`
       : tj ? "" : `<p class="note"><button type="button" class="linkish" data-hj="new">Add a job</button>: a timeline from Underground to Final, with the blanks ready to fill in.</p>`)
     + (H.wk && jbHrsOn() ? `<p class="note">${jbHr(H.today)} hr today · ${jbHr(H.wk)} hr this week · ${jbHr(H.all + (+jbD.before || 0))} toward license</p>` : "")
@@ -1667,13 +1682,13 @@ window.jobsHome = () => {
     + (jbBkDue() ? `<button type="button" class="renew-line" data-hj="backup"><b>${+store.get("jpb-lastbk", 0) ? "Last backup " + jbAgo(+store.get("jpb-lastbk", 0)) : "No backup yet"}</b> · Back up now ›</button>` : "");
 };
 $("home-body").addEventListener("click", e => { const b = e.target.closest("[data-hj]"); if (!b) return; const k = b.dataset.hj;
-  if (k === "cam"){ camOpen(); return; }   /* straight to the camera, on this tap; the photo goes to Mine → Proof camera */
+  if (k === "cam"){ camOpen(); return; }   /* straight to the camera, on this tap; the photo goes to Jobs → Proof camera */
   JF.n = 0; JB.edit = null; JB.person = null; JB.ent = null; JB.hist = []; JB.stage = null; JB.view = "jobs";
-  if (k === "backup"){ JB.open = null; JB.view = "set"; go("mine", "jobs"); jbDraw(); const h = $("jb-bk"); if (h) h.scrollIntoView({block: "start"}); JF.sayId = "jf-say"; jbBackupAll(); return; }
+  if (k === "backup"){ JB.open = null; JB.view = "set"; go("jobs", "jobs"); jbDraw(); const h = $("jb-bk"); if (h) h.scrollIntoView({block: "start"}); JF.sayId = "jf-say"; jbBackupAll(); return; }
   const [act, id] = k.includes(":") ? k.split(":") : ["", k];
   if (id === "new") jbNew(); else JB.open = id === "all" ? null : id;
   JB.fv = null; if (act === "note") jbOpenSec("notes"); else if (act === "ck") jbOpenSec("s-check");   /* a fresh visit, with the section you tapped open */
-  go("mine", "jobs"); jbDraw(); jbTop();
+  go("jobs", "jobs"); jbDraw(); jbTop();
   if (act === "hrs" && JB.open){ JB.hrsBox = JB.open; jbDraw(); const h = $("jhq-h"); if (h){ h.scrollIntoView({block: "center"}); h.focus(); } }   /* the quick hours box, ready to type */
   else if (act === "note"){ const t = $("jn-new"); if (t){ t.scrollIntoView({block: "center"}); t.focus(); } }
   else if (act === "ck") jbOpenStage(); });
@@ -1788,7 +1803,7 @@ const jfLL = p => `${Math.abs(p.lat).toFixed(5)}° ${p.lat >= 0 ? "N" : "S"}, ${
 /* proof photo settings (Jobs settings → Proof photos): what prints on the photo, where, how big, what colors, whether the
    phone's location is recorded at all, and what goes on the proof card. The full record is still saved with every photo. */
 const JF_PS0 = {show: {time: 1, job: 1, addr: 1, stage: 1, item: 1, by: 1, gps: 0}, custom: "", pos: "under", size: "m", look: "dark", gps: 1, card: {gps: 1, fp: 1}};
-/* the Proof camera (Mine → Proof camera) has its own copy of these settings in jbD.cam, and keeps its photos in the same store
+/* the Proof camera (Jobs → Proof camera) has its own copy of these settings in jbD.cam, and keeps its photos in the same store
    as job photos, filed under JF_CAM in place of a job until one is moved into a job. Its "job" line is the label typed on its page. */
 const JF_CAM = "_cam";
 const JF_CAM0 = {show: {time: 1, job: 1, addr: 0, stage: 0, item: 0, by: 1, gps: 1}, custom: "", pos: "under", size: "m", look: "dark", gps: 1, card: {gps: 1, fp: 1}};
@@ -1853,7 +1868,7 @@ async function jfProof(file, link){
     catch(e2){ toast("Couldn't save the photo: the phone may be out of space. Try again after freeing some.", 5000); } }
   const inp = $("jf-proof"); if (inp) inp.value = ""; jbReseat();
 }
-/* ---- Proof camera (Mine → Proof camera, and 📷 Proof photo on Home): a stamped proof photo with no job needed. It uses its own
+/* ---- Proof camera (Jobs → Proof camera, and 📷 Proof photo on Home): a stamped proof photo with no job needed. It uses its own
    stamp settings and label, stays in the camera's own photos, and can be moved into a job later with its stamp, record and
    fingerprint unchanged. The camera input lives on the page itself, never redrawn, so the photo still arrives if Home or this
    page redrew while the camera was open. */
@@ -1873,7 +1888,7 @@ async function camShoot(file){
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
     const x = await jfImg(file, jfStampLines(P, ps), ps); P.hash = await jfHash(x.big);
     await jfPut({id: jbId(), job: JF_CAM, kind: "photo", name: nm + ".jpg", type: "image/jpeg", blob: x.big, thumb: x.thumb, note: "", t: Date.now(), proof: P});
-    toast((!ps.gps ? "Proof photo saved." : geo.err ? `Saved and stamped. <b>No GPS:</b> ${esc(geo.err)}` : `Proof photo saved · GPS ±${P.acc} m.`) + " It's in Mine → Proof camera.", geo.err && ps.gps ? 6000 : 2600);
+    toast((!ps.gps ? "Proof photo saved." : geo.err ? `Saved and stamped. <b>No GPS:</b> ${esc(geo.err)}` : `Proof photo saved · GPS ±${P.acc} m.`) + " It's in Jobs → Proof camera.", geo.err && ps.gps ? 6000 : 2600);
   } catch(e){
     try { P.unstamped = true; P.hash = await jfHash(file);
       await jfPut({id: jbId(), job: JF_CAM, kind: "photo", name: `${nm}-unstamped.${((file.type || "image/jpeg").split("/")[1] || "jpg").replace("jpeg", "jpg")}`, type: file.type || "image/jpeg", blob: file, thumb: "", note: "", t: Date.now(), proof: P});
@@ -1884,7 +1899,7 @@ async function camShoot(file){
 /* the page: label, the camera button, its photos, its own stamp settings */
 function camDraw(){ const R = $("cam-body"); if (!R) return; const ps = jfPS("cam");
   R.innerHTML = `<div class="calc"><label for="cam-label" class="wide">Label <i>(what or where, printed on the photo)</i><input id="cam-label" type="text" maxlength="60" autocomplete="off" value="${esc(ps.label)}" placeholder="Lot 14 · water heater"></label></div>
-  <div class="set-btns"><button type="button" class="btn" data-cam="shoot">📷 Take a proof photo</button></div>
+  <div class="set-btns"><button type="button" class="btn" data-cam="shoot"><span class="jb-hi" aria-hidden="true">${jbSvg("cam")}</span>Take a proof photo</button></div>
   <p class="note">Stamped with the date and time${ps.gps ? ", the GPS spot" : ""}${ps.show.job ? " and your label" : ""}, like job proof photos, with a fingerprint that shows it hasn't been changed. Photos stay here until you move one into a job: tap it and pick the job. They go in <b>Back up everything</b>.</p>
   <p class="card-h">Photos <span id="cam-n"></span></p><div class="jf-grid" id="cam-photos"></div>
   ${jfPSHtml("cam")}`;
@@ -2781,12 +2796,12 @@ window.jbSearchHits = q => {
   const hits = jbD.jobs.filter(j => { const h = jbHay(j); return W.every(w => h.includes(w)); }).sort((a, b) => (jbArch(a) - jbArch(b)) || (a.st === "done") - (b.st === "done") || jbNat(a, b));
   if (!hits.length) return "";
   return `<p class="job-hits-h"><b>My jobs</b> · ${hits.length} match${hits.length === 1 ? "" : "es"}</p><div class="jb-list">${hits.slice(0, 4).map(j => jbRow(j, "data-hjob")).join("")}</div>`
-    + (hits.length > 4 ? `<button type="button" class="linkish job-hits-all" data-hjall="1">See all ${hits.length} in My jobs ›</button>` : "");
+    + (hits.length > 4 ? `<button type="button" class="linkish job-hits-all" data-hjall="1">See all ${hits.length} in Jobs ›</button>` : "");
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-hjob],[data-hjall]"); if (!b || !b.closest("#job-hits")) return;
   const q = $("q").value; JF.n = 0; JB.edit = null; JB.person = null; JB.ent = null; JB.hist = []; JB.stage = null; JB.view = "jobs";
   if (b.dataset.hjob) JB.open = b.dataset.hjob; else { JB.open = null; JB.q = q; }
-  go("mine", "jobs"); jbDraw(); jbTop(); });
+  go("jobs", "jobs"); jbDraw(); jbTop(); });
 
 /* ---- Hours export: one row per entry, oldest first, opens in Numbers, Excel or Google Sheets */
 async function jbHoursCsv(){
@@ -2934,7 +2949,7 @@ try { if (typeof drawNums === "function") drawNums(); } catch(e){}
     const lv = w.id ? Math.min(2, (+w.lite || 0) + 1) : 0; if (w.id && lv > pvLiteOf(w.id)) pvLiteSet(w.id, lv);
     try { (window.SCR_LOG = window.SCR_LOG || []).push(`restart with a plan open: ${w.name} (${k.mb} MB, ${k.pic || "pictures ?"}) while ${k.stage}, light mode ${k.lite} · look ${k.was} → ${k.now}`); } catch(e){}
     const j = jbD.jobs.find(x => x.id === w.job);
-    setTimeout(() => { if (j && !location.hash.startsWith("#mine/jobs")){ JB.open = j.id; JB.stage = null; JB.person = null; JB.ent = null; location.hash = "#mine/jobs"; jbDraw(); }
+    setTimeout(() => { if (j && !location.hash.startsWith("#jobs/jobs")){ JB.open = j.id; JB.stage = null; JB.person = null; JB.ent = null; location.hash = "#jobs/jobs"; jbDraw(); }
       toast(`The phone closed the app while <b>${esc(w.name)}</b> was open (most likely it ran out of memory)${j ? `, so you're back in <b>${esc(j.name || "the job")}</b>` : ""}. ${w.id ? ` That plan now opens in <b>light mode</b> (a little less sharp, much less memory)${w.lite >= 2 ? `. It was already as light as it goes, so for now open it with <b>Open in another app</b>` : ""}.` : ""} If it keeps happening: <b>Settings → About → Screen log</b>.`, 11000); }, 700); } }
 } catch(e){ const b = document.getElementById("jb-body"); if (b){ b.innerHTML = '<p class="note flag">My jobs hit an error: ' + String(e && e.message || e).replace(/</g, "&lt;") + '. Your jobs are still saved on this phone. Download them so they\'re safe, then send the file and this message to Deklan.</p><div class="set-btns jb-top"><button type="button" class="btn" id="jb-rescue">Download my jobs data</button></div>';
   const r = document.getElementById("jb-rescue"); if (r) r.addEventListener("click", () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([localStorage.getItem("jpb-jobs") || ""], {type: "application/json"})); a.download = "handbook-jobs-rescue.json"; document.body.appendChild(a); a.click(); a.remove(); }); } if (window.console) console.error(e); }

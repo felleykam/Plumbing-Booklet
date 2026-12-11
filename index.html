@@ -68,7 +68,7 @@ document.documentElement.dataset.theme=t&&(t.look==="light"||t.look==="dark")&&t
 document.documentElement.classList.toggle("pwa",matchMedia("(display-mode: standalone)").matches||navigator.standalone===true);
 document.documentElement.classList.toggle("shell",document.documentElement.classList.contains("pwa")||/[?&]shell=1/.test(location.search));
 /* vest color and text size, before paint too */
-try{var P=JSON.parse(localStorage.getItem("jpb-prefs"))||{},R=document.documentElement;["skin","font","caps","density","cols"].forEach(function(k){if(P[k]&&!(k==="skin"&&P[k]==="hivis"))R.dataset[k]=P[k]});if(P.skin==="night")R.dataset.theme="dark";R.dataset.stars=P.stars===false?"off":"on";R.dataset.gloves=P.gloves?"on":"off";R.dataset.fx=P.fx===false?"off":"on";}catch(e){}
+try{var P=JSON.parse(localStorage.getItem("jpb-prefs"))||{},R=document.documentElement;["skin","font","caps","density","cols"].forEach(function(k){if(P[k]&&!(k==="skin"&&P[k]==="hivis"))R.dataset[k]=P[k]});if(P.skin==="night"||P.skin==="oled")R.dataset.theme="dark";R.dataset.stars=P.stars===false?"off":"on";R.dataset.gloves=P.gloves?"on":"off";R.dataset.fx=P.fx===false?"off":"on";}catch(e){}
 try{var v=JSON.parse(localStorage.getItem("jpb-vest"));if(v==="yellow"||v==="orange")document.documentElement.dataset.vest=v;var z=+JSON.parse(localStorage.getItem("jpb-zoom"));if(z>=0.8&&z<=1.5){document.documentElement.style.setProperty("--zoom",z);if(z<1)document.documentElement.dataset.zsmall="1";}}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png?v=3">
@@ -109,10 +109,19 @@ try{var v=JSON.parse(localStorage.getItem("jpb-vest"));if(v==="yellow"||v==="ora
   --d-bg:#0A0A0A; --d-grid:#333333; --d-pipe:#9A9A9A; --d-fit:#FF7A33; --d-cut:#5C9DFF; --d-cut-lbl:#8FBCFF; --d-rise:#FF66CC; --d-roll:#33E07A; --d-run:#FFFFFF; --d-tru:#B48CFF; --d-text:#FFFFFF; --d-dim:#CFCFCF;
   color-scheme:dark}
 [data-g="calc"]{--acc:var(--g-calc)} [data-g="rough"]{--acc:var(--g-rough)} [data-g="mech"]{--acc:var(--g-mech)} [data-g="trim"]{--acc:var(--g-trim)}
-[data-g="inspect"]{--acc:var(--g-inspect)} [data-g="calls"]{--acc:var(--g-calls)} [data-g="learn"]{--acc:var(--g-learn)} [data-g="parts"]{--acc:var(--g-parts)} [data-g="site"]{--acc:var(--caution)} [data-g="contacts"]{--acc:var(--g-calls)} [data-g="mine"],[data-g="home"],[data-g="more"]{--acc:var(--g-mine)}
+[data-g="inspect"]{--acc:var(--g-inspect)} [data-g="calls"]{--acc:var(--g-calls)} [data-g="learn"]{--acc:var(--g-learn)} [data-g="parts"]{--acc:var(--g-parts)} [data-g="site"]{--acc:var(--caution)} [data-g="contacts"]{--acc:var(--g-calls)} [data-g="mine"],[data-g="jobs"],[data-g="home"],[data-g="book"]{--acc:var(--g-mine)}
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+/* feels like a phone app: no grey flash or text-select on taps, no double-tap zoom (pinch still zooms), and every tap target
+   gives a quick press so you know it took */
+html{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,nav.tabs,.subtabs,.sec-head,.home-go,.chips,.more-list,.tb,summary{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media (prefers-reduced-motion:no-preference){
+  :is(nav.tabs,.subtabs,.home-go,.chips,.more-list,.more-subs,.jump-list,.set-btns,.seg) button,summary{transition:transform .08s ease-out}
+  :is(nav.tabs,.subtabs,.home-go,.chips,.more-list,.more-subs,.jump-list,.set-btns,.seg) button:active,summary:active{transform:scale(.96)}
+}
+:root[data-fx="off"] :is(nav.tabs,.subtabs,.home-go,.chips,.more-list,.more-subs,.jump-list,.set-btns,.seg) button:active{transform:none}
 html{background:var(--paper);scroll-padding-top:150px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16.5px;font-weight:500;line-height:1.45;
   padding:0 max(12px,env(safe-area-inset-right)) 28px max(12px,env(safe-area-inset-left));min-height:100vh;min-height:100dvh}
@@ -158,10 +167,9 @@ b{font-weight:700}
 nav.tabs{display:flex;gap:6px;flex-wrap:wrap}
 nav.tabs button{appearance:none;display:flex;align-items:center;gap:7px;font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:.06em;text-transform:uppercase;
   padding:6px 14px 6px 10px;min-height:48px;border:var(--bw) solid var(--edge);border-radius:var(--r);background:var(--sheet);color:var(--ink);cursor:pointer;position:relative}
-nav.tabs button::before{content:"";width:10px;height:10px;border-radius:2px;background:var(--acc);flex:0 0 auto}
+nav.tabs button::before{display:none}
 nav.tabs button svg{width:20px;height:20px;flex:0 0 auto}
 nav.tabs button[aria-pressed="true"]{background:var(--hv);color:var(--k);border-color:var(--k);box-shadow:3px 3px 0 var(--k)}
-nav.tabs button[aria-pressed="true"]::before{background:var(--k)}
 /* home-screen app: the page itself never scrolls (iPhone can't shove the bottom bar around); the book scrolls in #scroller */
 html.shell,html.shell body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.shell #scroller{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain}
@@ -172,10 +180,10 @@ html.shell #scroller{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;ov
   html.shell body.vp-short nav.tabs{padding-bottom:0}
   html.shell body.vp-short #scroller{padding-bottom:84px}
   nav.tabs{--g-calc:#7FA6FF;--g-rough:#4ADE80;--g-mech:#4FD1DB;--g-trim:#FF7AC6;--g-parts:#4FD1DB;--g-inspect:#FF9A4D;--g-calls:#FF6B7A;--g-learn:#C3A6FF;--g-mine:#FFFFFF;
-    position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(var(--bar-n,6),minmax(0,1fr));gap:0;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--k);border-top:5px solid var(--hv);transform:translateZ(0);-webkit-transform:translateZ(0);transform-origin:0 100%;will-change:transform}
+    position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--k);border-top:5px solid var(--hv);transform:translateZ(0);-webkit-transform:translateZ(0);transform-origin:0 100%;will-change:transform}
   /* the bar is moved out of the sticky toolbar on phones (script): iPhone Safari drags a fixed bar along with a sticky parent that slides */
   nav.tabs button{flex-direction:column;justify-content:center;gap:3px;min-height:62px;padding:6px 0 7px;border:0;border-radius:0;background:transparent;color:var(--on-k);font-weight:800;font-size:clamp(12.5px,3.7vw,14px);letter-spacing:.01em;box-shadow:none;min-width:0}
-  nav.tabs button::before{position:absolute;top:0;left:22%;right:22%;width:auto;height:4px;border-radius:0 0 3px 3px;background:var(--acc)}
+  nav.tabs button::before{display:none}
   nav.tabs button svg{width:26px;height:26px}
   nav.tabs button[aria-pressed="true"]{background:var(--hv);color:var(--k);box-shadow:none}
 }
@@ -190,9 +198,12 @@ html.shell #scroller{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;ov
 .subtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:1px 24px 4px 1px;-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent)}
 .subtabs::-webkit-scrollbar{display:none}
 @media (min-width:1000px){.subtabs{flex-wrap:wrap;-webkit-mask-image:none;mask-image:none;padding-right:1px}}
-@media (min-width:760px) and (max-width:1099px){nav.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}nav.tabs button{flex-direction:column;justify-content:center;gap:2px;padding:6px 4px;min-height:58px;font-size:14px;min-width:0}nav.tabs button::before{position:absolute;top:5px;left:6px}}
+@media (min-width:760px){nav.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (min-width:760px) and (max-width:1099px){nav.tabs button{flex-direction:column;justify-content:center;gap:2px;padding:6px 4px;min-height:58px;font-size:14px;min-width:0}nav.tabs button::before{position:absolute;top:5px;left:6px}}
 .subtabs button{flex:0 0 auto;appearance:none;font-family:var(--display);font-weight:800;font-size:16px;letter-spacing:.04em;text-transform:uppercase;padding:4px 14px;min-height:46px;border:var(--bw) solid var(--ctl);border-radius:var(--r);background:var(--sheet);color:var(--ink);cursor:pointer}
-.subtabs button[aria-pressed="true"]{border-color:var(--acc);background:var(--acc);color:var(--sheet)}
+.subtabs button[aria-pressed="true"]{border-color:var(--k);background:var(--hv);color:var(--k)}
+.subtabs .ch-pick{border-color:var(--ink);background:var(--ink);color:var(--paper);position:sticky;left:0;z-index:1;box-shadow:6px 0 0 var(--paper)}
+.subtabs .ch-pick span{font-size:.8em;margin-left:2px}
 body.searching .subtabs{display:none}
 .no-hits{padding:16px;color:var(--muted);text-align:center;font-weight:600;border:2px dashed var(--rule);border-radius:var(--r);margin-bottom:12px}
 
@@ -203,7 +214,7 @@ section{break-inside:avoid;display:block;background:var(--sheet);border:var(--bw
 .sec-head h2{font-family:var(--display);font-weight:800;font-size:21px;text-wrap:balance;line-height:1.1;text-transform:uppercase;letter-spacing:.04em;margin:0;grid-column:1}
 .sec-head small{font-size:14px;font-weight:700;grid-column:1}
 .where-go{display:none}
-#jobs-card .where-go{display:none!important}   /* "Mine › Jobs" on the Jobs page itself says nothing */
+#jobs-card .where-go{display:none!important}   /* "Jobs › Jobs" on the Jobs page itself says nothing */
 body.searching .where-go,body.mixed .where-go{display:block;grid-column:1 / -1;justify-self:start;font-family:var(--display);font-size:13.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;background:none;border:0;padding:12px 0;margin:-10px 0;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-align:left}
 .note{font-size:15px;color:var(--muted);padding:8px 12px;margin:0;border-top:1px solid var(--rule)}
 .ftecho{display:block;font-size:14px;font-weight:700;color:var(--danger);margin-top:4px}
@@ -559,7 +570,6 @@ label.jb-chk input{width:26px;height:26px;flex:none}
 .jv-wrap{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#111;display:flex}
 .jv-wrap img{display:block;margin:auto;max-width:100%;max-height:100%;object-fit:contain}
 .jv-wrap.jv-img{touch-action:pan-x pan-y}@media (pointer:fine){.jv-wrap.jv-img,.jv-wrap.jv-pdfv{cursor:grab}}.jv-wrap.jv-drag{cursor:grabbing!important;user-select:none}.jv-wrap.jv-img img{max-width:none;max-height:none;flex:none;-webkit-user-drag:none}
-#fps-meter{position:fixed;top:calc(env(safe-area-inset-top) + 2px);left:2px;z-index:2147483000;pointer-events:none;font:700 12px/1.2 var(--mono);background:rgba(0,0,0,.8);color:#c8ff00;padding:2px 6px;border-radius:4px;font-variant-numeric:tabular-nums}
 .pv-bar{padding:6px 8px;border-bottom:1px solid var(--rule);display:grid;gap:6px}.pv-panel{display:grid;gap:6px}.pv-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pv-row input{flex:1 1 160px;min-width:0}.pv-row .btn{min-width:44px}.pv-st{margin:0;font-size:14px;font-weight:700;min-height:1.2em}.pv-st small{font-weight:400;display:block;opacity:.85}.pv-all{font-size:14px}.pv-scd>summary{font-size:14px;font-weight:700;cursor:pointer;padding:4px 0}.pv-scd[open]>summary{margin-bottom:6px}.pv-scd>.pv-row+.pv-row,.pv-scd>.pv-row+.pv-all{margin-top:6px}.pv-big{font-size:22px;font-weight:800}
 .pv-ov{position:absolute;z-index:2;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}.pv-hit{fill:rgba(255,214,0,.45);stroke:#c79c00;vector-effect:non-scaling-stroke;stroke-width:1}.pv-hit.on{fill:rgba(255,120,0,.45);stroke:#ff3d00;stroke-width:3}.pv-ml{stroke:#ff1a1a;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linecap:round}.pv-ml.cal{stroke:#0a7cff}.pv-mp{fill:#fff;stroke:#ff1a1a;stroke-width:2;vector-effect:non-scaling-stroke}.pv-mp.cal{stroke:#0a7cff}
 .jv-wrap.jv-meas{cursor:crosshair}
@@ -619,6 +629,11 @@ dialog.mk-dlg,dialog.mk-dlg button{touch-action:manipulation}   /* Mark up: a fi
 .set-btns.jb-hacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:6px;margin-top:10px}
 .jb-hacts .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:62px;padding:6px 2px;font-size:12px;letter-spacing:.02em;line-height:1.1;text-align:center;text-decoration:none;min-width:0;overflow-wrap:anywhere}
 .jb-hi{font-size:22px;line-height:1;letter-spacing:0}
+.jb-hi svg{display:block;width:24px;height:24px}
+.btn .jb-hi:has(svg){display:inline-flex;vertical-align:-6px;margin-right:8px}
+.jb-hacts .btn .jb-hi:has(svg){margin-right:0}
+/* words typed into Jobs and the Proof camera read in the body font; numbers in calculators keep the mono */
+:is(#jobs-card,#cam-card,#jf-dlg,#jv-dlg) .calc :is(input[type=text],input[type=search],input:not([type]),select){font-family:var(--body);font-weight:500;font-size:17px}
 .jb-nm{display:inline-block;min-width:1.35em;margin-right:4px;font-weight:800;text-align:center}
 .jb-nmck{color:var(--muted)}
 .jn-tools{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent);padding-right:40px}
@@ -1173,6 +1188,65 @@ body.sheet-open{overflow:hidden}
 :root[data-skin="alpenglow"][data-theme="dark"]{
   --hv:#FF9EC4; --k:#12040A; --on-k:#FFF0F6; --on-k-sub:#EBC4D4; --paper:#19070F; --sheet:#250D18; --ink:#FFF0F6; --muted:#EBC4D4; --rule:#93586E; --edge:#D99AB3; --zebra:#30121F; --bar:#341322; --bar-ink:#FFB0CF; --hi:#4A1A30; --hi-ink:#FFFFFF; --hi-edge:#FF9EC4; --ctl:#D99AB3; --ul:#FF9EC4; --logo-tile:#FF9EC4; --logo-ink:#12040A; --d-bg:#19070F; --d-grid:#3F1D2C;
   --stripe:repeating-linear-gradient(135deg,#FF9EC4 0 8px,#FFE08A 8px 12px,#12040A 12px 22px)}
+/* ---- added Dec 2026 ----
+   Color-Safe: for red-green color blindness (about 1 in 12 men). Problems are vermilion, OK is blue, never red vs green
+   (Okabe-Ito colors, darkened for 4.5:1 text). The stage and group tags move off the red-green axis too. */
+:root[data-skin="cbsafe"][data-theme="light"]{
+  --hv:#FFC20A; --k:#000000; --on-k:#FFFFFF; --on-k-sub:#E6E6E6; --paper:#FFFFFF; --sheet:#FFFFFF; --ink:#000000; --muted:#262626; --rule:#595959; --edge:#000000; --zebra:#EDEDED; --bar:#FFE08A; --bar-ink:#000000; --hi:#FFE08A; --hi-ink:#000000; --hi-edge:#000000; --ctl:#000000; --ul:#0B4F9C; --logo-tile:#FFC20A; --logo-ink:#000000;
+  --danger:#A63A00; --danger-soft:#FFF0E6; --ok:#0B4F9C; --caution:#6B4E00;
+  --g-calc:#0B4F9C; --g-rough:#A63A00; --g-mech:#000000; --g-trim:#6B4E00; --g-inspect:#7A2E5E; --g-calls:#A63A00; --g-learn:#0B4F9C; --g-parts:#000000; --g-mine:#262626;
+  --stripe:repeating-linear-gradient(-45deg,#FFC20A 0 10px,#000 10px 20px)}
+:root[data-skin="cbsafe"][data-theme="dark"]{
+  --hv:#FFC20A; --k:#000000; --on-k:#FFFFFF; --on-k-sub:#E6E6E6; --paper:#0A0A0A; --sheet:#141414; --ink:#F2F2F2; --muted:#D9D9D9; --rule:#7A7A7A; --edge:#C8C8C8; --zebra:#1F1F1F; --bar:#262000; --bar-ink:#FFC20A; --hi:#332800; --hi-ink:#FFFFFF; --hi-edge:#FFC20A; --ctl:#C8C8C8; --ul:#7CC0FF; --logo-tile:#FFC20A; --logo-ink:#000000;
+  --danger:#FF9A52; --danger-soft:#2A1405; --ok:#7CC0FF; --caution:#FFD24D;
+  --g-calc:#7CC0FF; --g-rough:#FF9A52; --g-mech:#FFFFFF; --g-trim:#FFD24D; --g-inspect:#E8A0D0; --g-calls:#FF9A52; --g-learn:#7CC0FF; --g-parts:#FFFFFF; --g-mine:#FFFFFF;
+  --d-bg:#0A0A0A; --d-grid:#333333;
+  --stripe:repeating-linear-gradient(-45deg,#FFC20A 0 10px,#000 10px 20px)}
+:root[data-skin="cbsafe"]{--c-under:#A63A00;--c-rough:#0B4F9C;--c-gas:#6B4E00;--c-trim:#7A2E5E;--c-final:#000000;--c-warr:#595959}
+:root[data-skin="cbsafe"][data-theme="dark"]{--c-under:#FF9A52;--c-rough:#7CC0FF;--c-gas:#FFD24D;--c-trim:#E8A0D0;--c-final:#FFFFFF;--c-warr:#BFBFBF}
+
+/* Tinted Glasses: amber, brown and gray safety lenses swallow blue and purple. Everything that means something is black,
+   white, orange or red, so it still reads through the lens. */
+:root[data-skin="tinted"][data-theme="light"]{
+  --hv:#FF9E1B; --k:#000000; --on-k:#FFFFFF; --on-k-sub:#F2F2F2; --paper:#FFFFFF; --sheet:#FFFFFF; --ink:#000000; --muted:#1F1F1F; --rule:#4D4D4D; --edge:#000000; --zebra:#F0F0F0; --bar:#FFCF8A; --bar-ink:#000000; --hi:#FFCF8A; --hi-ink:#000000; --hi-edge:#000000; --ctl:#000000; --ul:#000000; --logo-tile:#FF9E1B; --logo-ink:#000000; --bw:4px;
+  --danger:#B30000; --danger-soft:#FFEDED; --ok:#000000; --caution:#7A3D00;
+  --g-calc:#000000; --g-rough:#000000; --g-mech:#000000; --g-trim:#000000; --g-inspect:#000000; --g-calls:#B30000; --g-learn:#000000; --g-parts:#000000; --g-mine:#000000;
+  --stripe:repeating-linear-gradient(-45deg,#FF9E1B 0 10px,#000 10px 20px)}
+:root[data-skin="tinted"][data-theme="dark"]{
+  --hv:#FF9E1B; --k:#000000; --on-k:#FFFFFF; --on-k-sub:#F2F2F2; --paper:#000000; --sheet:#0D0D0D; --ink:#FFFFFF; --muted:#F2F2F2; --rule:#8C8C8C; --edge:#FFFFFF; --zebra:#1A1A1A; --bar:#2A1A00; --bar-ink:#FFB347; --hi:#3A2400; --hi-ink:#FFFFFF; --hi-edge:#FF9E1B; --ctl:#FFFFFF; --ul:#FF9E1B; --logo-tile:#FF9E1B; --logo-ink:#000000; --bw:4px;
+  --danger:#FF6B5A; --danger-soft:#2A0805; --ok:#FFFFFF; --caution:#FFB347;
+  --g-calc:#FFFFFF; --g-rough:#FFFFFF; --g-mech:#FFFFFF; --g-trim:#FFFFFF; --g-inspect:#FFFFFF; --g-calls:#FF6B5A; --g-learn:#FFFFFF; --g-parts:#FFFFFF; --g-mine:#FFFFFF;
+  --d-bg:#000000; --d-grid:#333333;
+  --stripe:repeating-linear-gradient(-45deg,#FF9E1B 0 10px,#000 10px 20px)}
+:root[data-skin="tinted"] nav.tabs{--g-calc:#FFFFFF;--g-rough:#FFFFFF;--g-mech:#FFFFFF;--g-trim:#FFFFFF;--g-inspect:#FFFFFF;--g-learn:#FFFFFF;--g-mine:#FFFFFF}
+
+/* Battery Saver: true black, so an OLED iPhone screen (X and newer) leaves those pixels off. Always dark, like Night shift.
+   Text is soft white, not pure white, so it doesn't glare in a dark room. */
+:root[data-skin="oled"][data-theme="light"],:root[data-skin="oled"][data-theme="dark"]{
+  --hv:#CCFF00; --k:#000000; --on-k:#E6E6E6; --on-k-sub:#BFBFBF; --paper:#000000; --sheet:#000000; --ink:#E6E6E6; --muted:#BFBFBF; --rule:#6E6E6E; --edge:#8C8C8C; --zebra:#0D0D0D; --bar:#000000; --bar-ink:#CCFF00; --hi:#1A2200; --hi-ink:#FFFFFF; --hi-edge:#CCFF00; --ctl:#A6A6A6; --ul:#CCFF00; --logo-tile:#CCFF00; --logo-ink:#000000;
+  --danger:#FF5C5C; --danger-soft:#1A0505; --ok:#3DF58A; --caution:#FFB020;
+  --g-calc:#7FA6FF; --g-rough:#4ADE80; --g-mech:#4FD1DB; --g-trim:#FF7AC6; --g-inspect:#FF9A4D; --g-calls:#FF6B7A; --g-learn:#C3A6FF; --g-parts:#4FD1DB; --g-mine:#E6E6E6;
+  --d-bg:#000000; --d-grid:#262626; --d-pipe:#9A9A9A; --d-fit:#FF7A33; --d-cut:#5C9DFF; --d-cut-lbl:#8FBCFF; --d-rise:#FF66CC; --d-roll:#33E07A; --d-run:#E6E6E6; --d-tru:#B48CFF; --d-text:#E6E6E6; --d-dim:#BFBFBF;
+  color-scheme:dark;
+  --stripe:repeating-linear-gradient(-45deg,#CCFF00 0 10px,#000 10px 20px)}
+:root[data-skin="oled"] .sec-head{border-bottom-color:var(--rule)}
+
+/* Red Tag (just for fun): the inspector's favorite color. */
+:root[data-skin="redtag"][data-theme="light"]{
+  --hv:#FF4D5E; --k:#2A0006; --on-k:#FFFFFF; --on-k-sub:#FFD6DA; --paper:#FFF4F4; --sheet:#FFFFFF; --ink:#2A0006; --muted:#4D1A20; --rule:#9E6B70; --edge:#5C0010; --zebra:#FFE6E8; --bar:#FFC9CE; --bar-ink:#2A0006; --hi:#FFD6DA; --hi-ink:#2A0006; --hi-edge:#5C0010; --ctl:#5C0010; --ul:#A8001C; --logo-tile:#FF4D5E; --logo-ink:#2A0006;
+  --stripe:repeating-linear-gradient(-45deg,#E0001B 0 12px,#FFFFFF 12px 16px)}
+:root[data-skin="redtag"][data-theme="dark"]{
+  --hv:#FF4D5E; --k:#0D0002; --on-k:#FFF0F1; --on-k-sub:#F2C4C8; --paper:#140204; --sheet:#1E0508; --ink:#FFF0F1; --muted:#F2C4C8; --rule:#A0656B; --edge:#F09AA2; --zebra:#2B0A0E; --bar:#3D0A10; --bar-ink:#FF8A95; --hi:#4D0D15; --hi-ink:#FFFFFF; --hi-edge:#FF4D5E; --ctl:#F09AA2; --ul:#FF8A95; --logo-tile:#FF4D5E; --logo-ink:#0D0002; --d-bg:#140204; --d-grid:#3D1A1E;
+  --stripe:repeating-linear-gradient(-45deg,#E0001B 0 12px,#FFFFFF 12px 16px)}
+
+/* Porta-John (just for fun): blue-water fresh, green plastic walls. Hold your breath. */
+:root[data-skin="porta"][data-theme="light"]{
+  --hv:#3FA9F5; --k:#04203F; --on-k:#FFFFFF; --on-k-sub:#CFE3F7; --paper:#EEF6FF; --sheet:#FFFFFF; --ink:#04203F; --muted:#1F3D5C; --rule:#6F8BA6; --edge:#0B3A66; --zebra:#E0EEFB; --bar:#BFE3FF; --bar-ink:#04203F; --hi:#CDEBFF; --hi-ink:#04203F; --hi-edge:#0B3A66; --ctl:#0B3A66; --ul:#1E6B2E; --logo-tile:#3FA9F5; --logo-ink:#04203F;
+  --stripe:repeating-linear-gradient(90deg,#2E8B3C 0 14px,#FFFFFF 14px 18px,#3FA9F5 18px 32px,#FFFFFF 32px 36px)}
+:root[data-skin="porta"][data-theme="dark"]{
+  --hv:#3FA9F5; --k:#020F1F; --on-k:#EAF4FF; --on-k-sub:#BCD3EA; --paper:#04121F; --sheet:#0A1C2E; --ink:#EAF4FF; --muted:#BCD3EA; --rule:#5C7A99; --edge:#8FB8E0; --zebra:#11273D; --bar:#0F2D4A; --bar-ink:#7CC6FF; --hi:#123A5E; --hi-ink:#FFFFFF; --hi-edge:#3FA9F5; --ctl:#8FB8E0; --ul:#6FD88A; --logo-tile:#3FA9F5; --logo-ink:#020F1F; --d-bg:#04121F; --d-grid:#1A3350;
+  --stripe:repeating-linear-gradient(90deg,#2E8B3C 0 14px,#0A1C2E 14px 18px,#3FA9F5 18px 32px,#0A1C2E 32px 36px)}
+
 /* To add a theme: copy one light block and one dark block below, change the name and the colors, and add a button
    with the same data-s name to the Theme list in Settings. Nothing else needs to change. */
 :root[data-skin="cone"][data-theme="light"]{
@@ -1225,7 +1299,7 @@ body.sheet-open{overflow:hidden}
   --hv:#E8A33D; --k:#1A1208; --on-k:#F7EBD6; --on-k-sub:#DCC8A6; --paper:#F3ECDF; --sheet:#FCF8F1; --ink:#1A1208; --muted:#3E2F1A; --rule:#8C7656; --edge:#2E2210; --zebra:#F1E9DA; --bar:#EBCF9E; --bar-ink:#1A1208; --hi:#F0D7A8; --hi-ink:#1A1208; --hi-edge:#2E2210; --ctl:#2E2210; --ul:#5A3300; --logo-tile:#E8A33D; --logo-ink:#1A1208;
   --stripe:repeating-linear-gradient(-45deg,#E8A33D 0 6px,#1A1208 6px 18px)}
 :root[data-skin="crawl"][data-theme="dark"]{
-  --hv:#E8A33D; --k:#000000; --on-k:#F3D9B1; --on-k-sub:#D9BC8E; --paper:#050403; --sheet:#0E0B07; --ink:#F3D9B1; --muted:#D9BC8E; --rule:#6E5A3C; --edge:#C9A877; --zebra:#17120B; --bar:#1A1309; --bar-ink:#F0B65A; --hi:#3A2A12; --hi-ink:#FFE9C6; --hi-edge:#E8A33D; --ctl:#C9A877; --ul:#F0B65A; --logo-tile:#E8A33D; --logo-ink:#000000; --d-bg:#050403; --d-grid:#2A2015;
+  --hv:#E8A33D; --k:#000000; --on-k:#F3D9B1; --on-k-sub:#D9BC8E; --paper:#050403; --sheet:#0E0B07; --ink:#F3D9B1; --muted:#D9BC8E; --rule:#715D3E; --edge:#C9A877; --zebra:#17120B; --bar:#1A1309; --bar-ink:#F0B65A; --hi:#3A2A12; --hi-ink:#FFE9C6; --hi-edge:#E8A33D; --ctl:#C9A877; --ul:#F0B65A; --logo-tile:#E8A33D; --logo-ink:#000000; --d-bg:#050403; --d-grid:#2A2015;
   --stripe:repeating-linear-gradient(-45deg,#E8A33D 0 6px,#000000 6px 18px)}
 
 :root[data-skin="headlamp"][data-theme="light"]{
@@ -1240,7 +1314,7 @@ body.sheet-open{overflow:hidden}
   --hv:#FF3DCF; --k:#16002E; --on-k:#FFFFFF; --on-k-sub:#E3CCF5; --paper:#FBF2FC; --sheet:#FFFFFF; --ink:#16002E; --muted:#45305A; --rule:#8E7AA3; --edge:#2A0B4D; --zebra:#F5E8F8; --bar:#FFD1F3; --bar-ink:#16002E; --hi:#FFD9F5; --hi-ink:#16002E; --hi-edge:#2A0B4D; --ctl:#2A0B4D; --ul:#A8007F; --logo-tile:#FF3DCF; --logo-ink:#16002E;
   --stripe:repeating-linear-gradient(-45deg,#FF3DCF 0 8px,#00E8FF 8px 13px,#16002E 13px 22px)}
 :root[data-skin="neon"][data-theme="dark"]{
-  --hv:#FF3DCF; --k:#0A0014; --on-k:#FCEFFF; --on-k-sub:#D9C3EE; --paper:#0C0018; --sheet:#170A2A; --ink:#FCEFFF; --muted:#D9C3EE; --rule:#6B4F8C; --edge:#C3A6E6; --zebra:#1F1036; --bar:#1E0B38; --bar-ink:#00E8FF; --hi:#3A1050; --hi-ink:#FFFFFF; --hi-edge:#FF3DCF; --ctl:#C3A6E6; --ul:#00E8FF; --logo-tile:#FF3DCF; --logo-ink:#0A0014; --d-bg:#0C0018; --d-grid:#2C1A48;
+  --hv:#FF3DCF; --k:#0A0014; --on-k:#FCEFFF; --on-k-sub:#D9C3EE; --paper:#0C0018; --sheet:#170A2A; --ink:#FCEFFF; --muted:#D9C3EE; --rule:#715591; --edge:#C3A6E6; --zebra:#1F1036; --bar:#1E0B38; --bar-ink:#00E8FF; --hi:#3A1050; --hi-ink:#FFFFFF; --hi-edge:#FF3DCF; --ctl:#C3A6E6; --ul:#00E8FF; --logo-tile:#FF3DCF; --logo-ink:#0A0014; --d-bg:#0C0018; --d-grid:#2C1A48;
   --stripe:repeating-linear-gradient(-45deg,#FF3DCF 0 8px,#00E8FF 8px 13px,#0A0014 13px 22px)}
 /* Glow Stick: neon mint with hot-pink accents on near-black green */
 :root[data-skin="glow"][data-theme="light"]{
@@ -1255,14 +1329,14 @@ body.sheet-open{overflow:hidden}
   --hv:#F2FF3D; --k:#1A0638; --on-k:#FFFFFF; --on-k-sub:#DCCBF7; --paper:#F6F1FF; --sheet:#FFFFFF; --ink:#1A0638; --muted:#45306A; --rule:#8C7AB0; --edge:#2B0F5C; --zebra:#EEE6FF; --bar:#E7D9FF; --bar-ink:#1A0638; --hi:#F7FFB0; --hi-ink:#1A0638; --hi-edge:#2B0F5C; --ctl:#2B0F5C; --ul:#6A1BD6; --logo-tile:#F2FF3D; --logo-ink:#1A0638;
   --stripe:repeating-linear-gradient(-45deg,#F2FF3D 0 7px,#8A3DFF 7px 14px,#1A0638 14px 24px)}
 :root[data-skin="uv"][data-theme="dark"]{
-  --hv:#F2FF3D; --k:#07000F; --on-k:#F5EEFF; --on-k-sub:#CDB8F2; --paper:#0E0420; --sheet:#1A0B35; --ink:#F5EEFF; --muted:#CDB8F2; --rule:#6A52A0; --edge:#BBA2EE; --zebra:#221242; --bar:#24104A; --bar-ink:#F2FF3D; --hi:#3A1C70; --hi-ink:#FFFFFF; --hi-edge:#F2FF3D; --ctl:#BBA2EE; --ul:#C8A2FF; --logo-tile:#F2FF3D; --logo-ink:#07000F; --d-bg:#0E0420; --d-grid:#2E1A58;
+  --hv:#F2FF3D; --k:#07000F; --on-k:#F5EEFF; --on-k-sub:#CDB8F2; --paper:#0E0420; --sheet:#1A0B35; --ink:#F5EEFF; --muted:#CDB8F2; --rule:#7058A4; --edge:#BBA2EE; --zebra:#221242; --bar:#24104A; --bar-ink:#F2FF3D; --hi:#3A1C70; --hi-ink:#FFFFFF; --hi-edge:#F2FF3D; --ctl:#BBA2EE; --ul:#C8A2FF; --logo-tile:#F2FF3D; --logo-ink:#07000F; --d-bg:#0E0420; --d-grid:#2E1A58;
   --stripe:repeating-linear-gradient(-45deg,#F2FF3D 0 7px,#8A3DFF 7px 14px,#07000F 14px 24px)}
 /* Patina: copper and verdigris, like old pipe */
 :root[data-skin="patina"][data-theme="light"]{
   --hv:#3FD6B0; --k:#24130B; --on-k:#FFFFFF; --on-k-sub:#E3D3C6; --paper:#F1F7F4; --sheet:#FFFFFF; --ink:#1C120C; --muted:#4A3A30; --rule:#8A7A6E; --edge:#2E1C12; --zebra:#E5F1EC; --bar:#CFF5EA; --bar-ink:#1C120C; --hi:#D8F7EE; --hi-ink:#1C120C; --hi-edge:#2E1C12; --ctl:#2E1C12; --ul:#8A3E12; --logo-tile:#3FD6B0; --logo-ink:#24130B;
   --stripe:repeating-linear-gradient(-45deg,#C8743A 0 7px,#3FD6B0 7px 14px,#24130B 14px 22px)}
 :root[data-skin="patina"][data-theme="dark"]{
-  --hv:#3FD6B0; --k:#0D0704; --on-k:#F6EEE6; --on-k-sub:#D9C9BC; --paper:#120B07; --sheet:#1E140E; --ink:#F6EEE6; --muted:#D9C9BC; --rule:#6E5A4B; --edge:#C7B4A4; --zebra:#281B13; --bar:#13302A; --bar-ink:#5FE6C3; --hi:#1E4A3F; --hi-ink:#FFFFFF; --hi-edge:#3FD6B0; --ctl:#C7B4A4; --ul:#F0A066; --logo-tile:#3FD6B0; --logo-ink:#0D0704; --d-bg:#120B07; --d-grid:#33261C;
+  --hv:#3FD6B0; --k:#0D0704; --on-k:#F6EEE6; --on-k-sub:#D9C9BC; --paper:#120B07; --sheet:#1E140E; --ink:#F6EEE6; --muted:#D9C9BC; --rule:#766354; --edge:#C7B4A4; --zebra:#281B13; --bar:#13302A; --bar-ink:#5FE6C3; --hi:#1E4A3F; --hi-ink:#FFFFFF; --hi-edge:#3FD6B0; --ctl:#C7B4A4; --ul:#F0A066; --logo-tile:#3FD6B0; --logo-ink:#0D0704; --d-bg:#120B07; --d-grid:#33261C;
   --stripe:repeating-linear-gradient(-45deg,#C8743A 0 7px,#3FD6B0 7px 14px,#0D0704 14px 22px)}
 
 /* Rubber Ducky: duck yellow, bathwater blue, an orange beak and soap bubbles behind the cards */
@@ -1280,7 +1354,7 @@ body.sheet-open{overflow:hidden}
   --chrome:linear-gradient(180deg,#FFFFFF 0%,#D7DEE6 38%,#8E99A6 50%,#C3CCD6 62%,#F3F6F9 100%);
   --stripe:linear-gradient(180deg,#FFFFFF 0%,#A9B4C0 40%,#3E4752 50%,#BCC5CF 60%,#F5F8FA 100%)}
 :root[data-skin="chrome"][data-theme="dark"]{
-  --hv:#C9D2DC; --k:#05070A; --on-k:#EEF2F6; --on-k-sub:#B8C2CC; --paper:#07090C; --sheet:#12161B; --ink:#EEF2F6; --muted:#B8C2CC; --rule:#4E5864; --edge:#A7B2BE; --zebra:#181D23; --bar:#161B21; --bar-ink:#DDE5EE; --hi:#232B35; --hi-ink:#FFFFFF; --hi-edge:#C9D2DC; --ctl:#A7B2BE; --ul:#8EC9FF; --logo-tile:#C9D2DC; --logo-ink:#05070A; --d-bg:#07090C; --d-grid:#232A33;
+  --hv:#C9D2DC; --k:#05070A; --on-k:#EEF2F6; --on-k-sub:#B8C2CC; --paper:#07090C; --sheet:#12161B; --ink:#EEF2F6; --muted:#B8C2CC; --rule:#5E6773; --edge:#A7B2BE; --zebra:#181D23; --bar:#161B21; --bar-ink:#DDE5EE; --hi:#232B35; --hi-ink:#FFFFFF; --hi-edge:#C9D2DC; --ctl:#A7B2BE; --ul:#8EC9FF; --logo-tile:#C9D2DC; --logo-ink:#05070A; --d-bg:#07090C; --d-grid:#232A33;
   --chrome:linear-gradient(180deg,#FFFFFF 0%,#D7DEE6 38%,#8E99A6 50%,#C3CCD6 62%,#F3F6F9 100%);
   --stripe:linear-gradient(180deg,#F5F8FA 0%,#A9B4C0 40%,#2A313A 50%,#BCC5CF 60%,#F5F8FA 100%)}
 /* the polish: main buttons and the picked option shine like a chrome faucet handle */
@@ -1292,7 +1366,7 @@ body.sheet-open{overflow:hidden}
   --hv:#E8B53A; --k:#2F3A10; --on-k:#FFFBEA; --on-k-sub:#E4DDB8; --paper:#F4EEDA; --sheet:#FFFDF4; --ink:#2A2410; --muted:#4E4528; --rule:#9A9070; --edge:#2F3A10; --zebra:#F7F1DC; --bar:#DDE3A6; --bar-ink:#2A2410; --hi:#F5E7B2; --hi-ink:#2A2410; --hi-edge:#2F3A10; --ctl:#2F3A10; --ul:#8A3F0C; --logo-tile:#E8B53A; --logo-ink:#2F3A10;
   --stripe:linear-gradient(180deg,#6B3E12 0 25%,#C8641E 25% 50%,#E8B53A 50% 75%,#7A8B2A 75%)}
 :root[data-skin="avocado"][data-theme="dark"]{
-  --hv:#E8B53A; --k:#0F1106; --on-k:#F3ECD2; --on-k-sub:#D3C9A4; --paper:#1A1C0E; --sheet:#24271A; --ink:#F3ECD2; --muted:#D3C9A4; --rule:#6A6A48; --edge:#C9C29A; --zebra:#2B2E1E; --bar:#2F3816; --bar-ink:#F0C55A; --hi:#3C4720; --hi-ink:#FFFFFF; --hi-edge:#E8B53A; --ctl:#C9C29A; --ul:#F0A060; --logo-tile:#E8B53A; --logo-ink:#0F1106; --d-bg:#1A1C0E; --d-grid:#33361F;
+  --hv:#E8B53A; --k:#0F1106; --on-k:#F3ECD2; --on-k-sub:#D3C9A4; --paper:#1A1C0E; --sheet:#24271A; --ink:#F3ECD2; --muted:#D3C9A4; --rule:#727250; --edge:#C9C29A; --zebra:#2B2E1E; --bar:#2F3816; --bar-ink:#F0C55A; --hi:#3C4720; --hi-ink:#FFFFFF; --hi-edge:#E8B53A; --ctl:#C9C29A; --ul:#F0A060; --logo-tile:#E8B53A; --logo-ink:#0F1106; --d-bg:#1A1C0E; --d-grid:#33361F;
   --stripe:linear-gradient(180deg,#6B3E12 0 25%,#C8641E 25% 50%,#E8B53A 50% 75%,#7A8B2A 75%)}
 
 /* Locate Paint: the APWA / 811 marking colors in the stripe, potable-water blue for the accent */
@@ -1300,7 +1374,7 @@ body.sheet-open{overflow:hidden}
   --hv:#5CC8FF; --k:#111214; --on-k:#FFFFFF; --on-k-sub:#D6D9DE; --paper:#F2F3F5; --sheet:#FFFFFF; --ink:#111214; --muted:#3A3D42; --rule:#868B93; --edge:#111214; --zebra:#EEF0F3; --bar:#DDF2E3; --bar-ink:#111214; --hi:#E3F5FF; --hi-ink:#111214; --hi-edge:#111214; --ctl:#111214; --ul:#0B5FA8; --logo-tile:#5CC8FF; --logo-ink:#111214;
   --stripe:repeating-linear-gradient(-45deg,#E0201B 0 7px,#FFD400 7px 14px,#FF8A00 14px 21px,#1E7BE0 21px 28px,#8E44C9 28px 35px,#1FA24A 35px 42px,#FF6FB0 42px 49px)}
 :root[data-skin="locate"][data-theme="dark"]{
-  --hv:#5CC8FF; --k:#060708; --on-k:#F2F3F5; --on-k-sub:#C4C7CC; --paper:#0B0C0E; --sheet:#16181C; --ink:#F2F3F5; --muted:#C4C7CC; --rule:#5A5F67; --edge:#B9BEC6; --zebra:#1C1F24; --bar:#10301C; --bar-ink:#7FE0A0; --hi:#1C3A52; --hi-ink:#FFFFFF; --hi-edge:#5CC8FF; --ctl:#B9BEC6; --ul:#FF9ACB; --logo-tile:#5CC8FF; --logo-ink:#060708; --d-bg:#0B0C0E; --d-grid:#23272D;
+  --hv:#5CC8FF; --k:#060708; --on-k:#F2F3F5; --on-k-sub:#C4C7CC; --paper:#0B0C0E; --sheet:#16181C; --ink:#F2F3F5; --muted:#C4C7CC; --rule:#636870; --edge:#B9BEC6; --zebra:#1C1F24; --bar:#10301C; --bar-ink:#7FE0A0; --hi:#1C3A52; --hi-ink:#FFFFFF; --hi-edge:#5CC8FF; --ctl:#B9BEC6; --ul:#FF9ACB; --logo-tile:#5CC8FF; --logo-ink:#060708; --d-bg:#0B0C0E; --d-grid:#23272D;
   --stripe:repeating-linear-gradient(-45deg,#E0201B 0 7px,#FFD400 7px 14px,#FF8A00 14px 21px,#1E7BE0 21px 28px,#8E44C9 28px 35px,#1FA24A 35px 42px,#FF6FB0 42px 49px,#FFFFFF 49px 56px)}
 /* a few faint paint flecks on the page behind the cards, like marks on a lot */
 :root[data-skin="locate"] body{background-image:radial-gradient(circle at 12% 30%,rgba(30,123,224,.16) 0 7px,transparent 8px),radial-gradient(circle at 78% 18%,rgba(31,162,74,.16) 0 5px,transparent 6px),radial-gradient(circle at 55% 72%,rgba(255,212,0,.22) 0 9px,transparent 10px),radial-gradient(circle at 30% 88%,rgba(224,32,27,.14) 0 4px,transparent 5px),radial-gradient(circle at 90% 60%,rgba(142,68,201,.14) 0 6px,transparent 7px);background-size:190px 190px,190px 190px,247px 247px,247px 247px,190px 190px;background-attachment:fixed}
@@ -1385,8 +1459,7 @@ details.explain p{margin:6px 0 0}
 }
 
 /* ===== Home, More, card menu, search bar (2026-10-31) ===== */
-@media (max-width:759px){.stripe{display:none} nav.tabs .wide-tab{display:none}}
-@media (min-width:760px){nav.tabs .more-tab{display:none}}
+@media (max-width:759px){.stripe{display:none}}
 /* the two fun stripe themes keep a thin stripe on phones too: it's the whole point of them */
 @media (max-width:759px){:root:is([data-skin="avocado"],[data-skin="locate"]) .stripe{display:block;height:8px}}
 .card-h{margin:0;padding:10px 12px 4px;font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-top:1px solid var(--rule)}
@@ -1428,7 +1501,17 @@ details.fold > summary{cursor:pointer;padding:10px 12px;min-height:48px;font-fam
 .off-badge.off-ok{background:color-mix(in srgb,var(--ok) 14%,var(--sheet))}
 .off-badge.off-warn{background:var(--zebra)}
 .renew-line{display:block;width:100%;text-align:left;margin:0;padding:10px 12px;border:0;border-bottom:1px solid var(--rule);background:color-mix(in srgb,var(--b) 22%,var(--sheet));color:inherit;font:inherit;cursor:pointer}
-.home-go{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+#home-card{border:0;background:none;overflow:visible}
+#home-card>.sec-head{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0}
+#home-card .card-h{padding-left:0;padding-right:0}#home-card .home-chips{padding-left:0;padding-right:0}
+#home-card .off-badge{border:var(--bw) solid var(--edge);border-radius:var(--r);margin:0 0 8px}#home-card .off-badge.off-ok{border:0;background:none;color:var(--muted);font-weight:600;font-size:14px;padding:12px 0 0}
+#home-card .tip{border:var(--bw) solid var(--edge);border-left:10px solid var(--hv);border-radius:var(--r);margin-top:12px}
+#home-card>.note{border:0;padding:10px 0}
+#home-card .hm-tj{width:100%;margin:0}#home-card .hm-next,#home-card .hm-today .jb-wxl{margin-left:0;margin-right:0}#home-card .hm-hint{padding-left:0}#home-card .hm-acts{padding-left:0;padding-right:0}#home-card .hm-today>.note{padding-left:0;border:0}
+#home-card .hm-today{border:0;margin-bottom:4px}
+.hm-jh{display:flex;align-items:center;gap:8px;margin:14px 0 4px}.hm-jh .card-h{flex:1;margin:0}.hm-jh .btn{min-height:44px;padding:0 12px}
+#home-card .jb-mini{margin:0}#home-card .jb-soon{padding-left:0}#home-card .renew-line{border:var(--bw) solid var(--edge);border-radius:var(--r);margin:0 0 8px}
+.home-go{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 0 8px}
 .home-go button{appearance:none;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:64px;padding:8px 12px;border:var(--bw) solid var(--edge);border-radius:var(--r);background:var(--sheet);color:var(--ink);font:inherit;cursor:pointer}
 .home-go b{font-family:var(--display);font-weight:800;font-size:clamp(15px,4.4vw,19px);overflow-wrap:anywhere;letter-spacing:.04em;text-transform:uppercase}
 .home-go span{font-size:15.5px;color:var(--muted)}
@@ -1437,10 +1520,9 @@ details.fold > summary{cursor:pointer;padding:10px 12px;min-height:48px;font-fam
 :root[data-skin="night"] .home-go .hg-em span{color:var(--ink)}
 .home-go .hg-em span{color:#fff}
 .home-chips{padding:6px 12px 12px}
+.home-chips button{font-family:var(--body);font-size:16px;font-weight:700;border-width:2px;background:var(--sheet);text-align:left}
 .home-city .t th{width:38%}
-#home-card .tip{margin:0;border-width:0;border-top:1px solid var(--rule);border-radius:0}
-.news-line{appearance:none;display:block;width:100%;text-align:left;font:inherit;font-size:16px;padding:10px 12px;min-height:48px;border:0;border-top:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
-.news-line .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--danger);margin-right:6px;vertical-align:1px}
+
 
 /* ===== stage 3: fraction pad, result actions, tape, test log, notes, shop ===== */
 .fpad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin-top:4px}
@@ -1533,7 +1615,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
     <div class="sheet-in">
     <div class="sheet-bar"><h2 id="set-title">Settings</h2><button type="button" class="close" id="look-close">Done</button></div>
     <div class="set-find"><input type="search" id="set-q" placeholder="Find a setting: rounding, backup, dark…" aria-label="Find a setting" autocomplete="off" enterkeyhint="search"></div>
-    <div class="set-jump" role="group" aria-label="Settings sections"><button type="button" data-j="set-look">Look</button><button type="button" data-j="set-read">Text</button><button type="button" data-j="set-act">Behavior</button><button type="button" data-j="set-calc">Calcs</button><button type="button" data-j="set-tabs">Tabs</button><button type="button" data-j="set-data">Backup</button><button type="button" data-j="set-share">Share</button><button type="button" data-j="set-about">About</button></div>
+    <div class="set-jump" role="group" aria-label="Settings sections"><button type="button" data-j="set-look">Look</button><button type="button" data-j="set-read">Text</button><button type="button" data-j="set-act">Behavior</button><button type="button" data-j="set-calc">Calcs</button><button type="button" data-j="set-tabs">Chapters</button><button type="button" data-j="set-data">Backup</button><button type="button" data-j="set-share">Share</button><button type="button" data-j="set-about">About</button></div>
     <div class="sheet-body">
 
     <div class="set-grp" id="set-look"><h3>Look</h3>
@@ -1544,6 +1626,8 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
           <button type="button" data-s="contrast"><span class="sw" style="--a:#FFFFFF;--b:#FFFF00;--c:#000000"></span><span class="nm">Max contrast</span><small>Black, white, yellow. Thickest lines.</small></button>
           <button type="button" data-s="cone"><span class="sw" style="--a:#FFF6EE;--b:#FF7A1F;--c:#160B03"></span><span class="nm">Safety Orange</span><small>Cone orange with a white stripe.</small></button>
           <button type="button" data-s="steel"><span class="sw" style="--a:#E8EBEE;--b:#FF8A3D;--c:#15181C"></span><span class="nm">Galvanized</span><small>Steel gray, safety orange.</small></button>
+          <button type="button" data-s="cbsafe"><span class="sw" style="--a:#FFFFFF;--b:#FFC20A;--c:#0B4F9C"></span><span class="nm">Color-Safe</span><small>For red-green color blindness: problems in orange, OK in blue.</small></button>
+          <button type="button" data-s="tinted"><span class="sw" style="--a:#FFFFFF;--b:#FF9E1B;--c:#000000"></span><span class="nm">Tinted Glasses</span><small>Reads through amber or gray safety lenses. No blues.</small></button>
           <p class="sk-h">Easy on the eyes <small>· long reading, early and late</small></p>
           <button type="button" data-s="easy"><span class="sw" style="--a:#EEEBE5;--b:#A9CBEA;--c:#1D1F21"></span><span class="nm">Easy Eyes</span><small>Soft white, calm blue. Gray, not black, at night.</small></button>
           <button type="button" data-s="dawn"><span class="sw" style="--a:#F3EDE2;--b:#F2C27A;--c:#2A2118"></span><span class="nm">Dawn</span><small>Warm cream and amber. Easy for early starts.</small></button>
@@ -1553,6 +1637,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
           <button type="button" data-s="headlamp"><span class="sw" style="--a:#E9F0F2;--b:#5CE1E6;--c:#071317"></span><span class="nm">Headlamp</span><small>Crisp white and cyan, easy to read by headlamp.</small></button>
           <button type="button" data-s="crawl"><span class="sw" style="--a:#EFE6D6;--b:#E8A33D;--c:#1A1208"></span><span class="nm">Crawlspace</span><small>Dim amber on black: low glare in the dark.</small></button>
           <button type="button" data-s="night"><span class="sw" style="--a:#000000;--b:#FF6359;--c:#170000"></span><span class="nm">Night shift</span><small>Red only. Keeps night vision.</small></button>
+          <button type="button" data-s="oled"><span class="sw" style="--a:#000000;--b:#CCFF00;--c:#E6E6E6"></span><span class="nm">Battery Saver</span><small>True black: saves battery on newer iPhones. Always dark.</small></button>
           <p class="sk-h">Utah</p>
           <button type="button" data-s="redrock"><span class="sw" style="--a:#F7EEE3;--b:#FF9157;--c:#2E1208"></span><span class="nm">Red Rock</span><small>Southern Utah sandstone.</small></button>
           <button type="button" data-s="wasatch"><span class="sw" style="--a:#F1F6F4;--b:#9BE8C4;--c:#0F2E22"></span><span class="nm">Wasatch</span><small>Pine green and snow.</small></button>
@@ -1574,8 +1659,10 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
           <button type="button" data-s="chrome"><span class="sw" style="--a:#12161B;--b:#C9D2DC;--c:#05070A"></span><span class="nm">Chrome</span><small>Polished silver on gunmetal black.</small></button>
           <button type="button" data-s="avocado"><span class="sw" style="--a:#E8B53A;--b:#7A8B2A;--c:#6B3E12"></span><span class="nm">Avocado '74</span><small>Harvest gold and avocado, like a 1970s bathroom.</small></button>
           <button type="button" data-s="locate"><span class="sw" style="--a:#1E7BE0;--b:#1FA24A;--c:#FF8A00"></span><span class="nm">Locate Paint</span><small>The 811 marking colors: blue water, green sewer.</small></button>
+          <button type="button" data-s="redtag"><span class="sw" style="--a:#FFF4F4;--b:#FF4D5E;--c:#2A0006"></span><span class="nm">Red Tag</span><small>The inspector's favorite color.</small></button>
+          <button type="button" data-s="porta"><span class="sw" style="--a:#EEF6FF;--b:#3FA9F5;--c:#2E8B3C"></span><span class="nm">Porta-John</span><small>Blue-water fresh. Hold your breath.</small></button>
         </div></div>
-      <p class="note">Neon Sign, Glow Stick, Blacklight, Patina, Rubber Ducky, Chrome, Avocado '74 and Locate Paint are for fun: they pass the same contrast check, but they aren't tuned for bright sun or rain. On site, Hi-Vis or Max contrast reads best. For long reading, Easy Eyes or Dawn: soft off-white by day, dark gray (not black) at night, which is easier on most eyes.</p>
+      <p class="note">Neon Sign, Glow Stick, Blacklight, Patina, Rubber Ducky, Chrome, Avocado '74, Locate Paint, Red Tag and Porta-John are for fun: they pass the same contrast check, but they aren't tuned for bright sun or rain. On site, Hi-Vis or Max contrast reads best. For long reading, Easy Eyes or Dawn: soft off-white by day, dark gray (not black) at night, which is easier on most eyes.</p>
 
       <div class="row"><b>Sun or Night</b>
         <div class="seg" id="look-light" role="group" aria-label="Sun or Night"><button type="button" data-l="phone">Phone</button><button type="button" data-l="daylight">Daylight</button><button type="button" data-l="light">Sun</button><button type="button" data-l="dark">Night</button></div>
@@ -1605,20 +1692,16 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
     <div class="set-grp" id="set-act"><h3>Behavior</h3>
       <div class="row"><b>Open the book to</b>
         <label class="sel"><select id="set-start" aria-label="Open the book to">
-          <option value="home">Home</option><option value="calc">Calc</option><option value="rough">Build</option><option value="mech">Service</option><option value="trim">Trim</option><option value="inspect">Inspect</option><option value="contacts">Contacts</option><option value="site">Jobsite</option><option value="learn">Learn</option><option value="mine">★ Starred</option></select></label></div>
+          <option value="home">Home</option><option value="calc">Calc</option><option value="jobs">Jobs</option><option value="contacts">Call</option><option value="mine">★ Starred</option><option value="rough">Book: Build</option><option value="mech">Book: Service</option><option value="trim">Book: Trim</option><option value="inspect">Book: Inspect</option><option value="site">Book: Jobsite</option><option value="learn">Book: Learn</option></select></label></div>
       <div class="row"><b>Home shortcuts</b>
         <div class="chips pick" id="set-homego" role="group" aria-label="Home shortcuts"></div>
         <p class="sample" id="set-homego-note"></p></div>
-      <div class="row"><b>Frame rate <i>(just for fun)</i></b>
-        <div class="seg" data-pref="fps" role="group" aria-label="Frame rate"><button type="button" data-v="">Auto</button><button type="button" data-v="60">60</button><button type="button" data-v="30">30</button><button type="button" data-v="15">15</button></div>
-        <p class="sample">Caps how often the book redraws its own moving parts: the 3D rough-in view, splashes, and drawing plan PDFs. It doesn't change your screen, scrolling or pinch-zoom. Lower is less work for the phone, and choppier. Auto runs as fast as your screen.</p></div>
       <div class="tog-list">
-        <button type="button" class="tog" role="switch" data-t="fpsShow"><span><b>Show the frame counter</b><small>A small fps number in the top corner: how many times a second the book is redrawing. Off saves a little work.</small></span></button>
         <button type="button" class="tog" role="switch" data-t="gloves"><span><b>Gloves on</b><small>Bigger buttons and boxes everywhere, for work gloves.</small></span></button>
         <button type="button" class="tog" role="switch" data-t="wake"><span><b>Keep the screen on</b><small>While the book is open. Handy with dirty gloves. Uses more battery.</small></span></button>
         <button type="button" class="tog" role="switch" data-t="tip"><span><b>Tip of the day</b><small>One flashcard on Home.</small></span></button>
         <button type="button" class="tog" role="switch" data-t="chip"><span><b>Code banner</b><small>The UT strip showing which code you're on.</small></span></button>
-        <button type="button" class="tog" role="switch" data-t="stars"><span><b>Stars on cards</b><small>The ☆ that saves a card to Mine → Starred.</small></span></button>
+        <button type="button" class="tog" role="switch" data-t="stars"><span><b>Stars on cards</b><small>The ☆ that saves a card to Book → Saved → Starred.</small></span></button>
         <button type="button" class="tog" role="switch" data-t="fx"><span><b>Fun stuff</b><small>Splashes, jokes and rank-ups. Off = all business.</small></span></button>
         <button type="button" class="tog" role="switch" data-t="wxIcon"><span><b>Weather in the header</b><small>The sky and temperature next to Settings. Checks the forecast every 10 minutes while the book is open.</small></span></button>
         <button type="button" class="tog" role="switch" data-t="pnCopy"><span><b>Tap a phone number to copy</b><small>Off: on a phone, a tap calls and a long press copies. On: a tap copies.</small></span></button>
@@ -1640,13 +1723,13 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <div class="seg" data-pref="fcNew" role="group" aria-label="New flashcards per round"><button type="button" data-v="10">10</button><button type="button" data-v="15">15</button><button type="button" data-v="25">25</button><button type="button" data-v="40">40</button></div></div>
     </div>
 
-    <div class="set-grp" id="set-tabs"><h3>Tabs</h3>
-      <p class="sample">Phones: up to 4 tabs on the bottom bar beside Home, the rest under <b>More</b>. <b>Off</b> hides a tab from the bar, More and search; links inside the book still open it.</p>
+    <div class="set-grp" id="set-tabs"><h3>Book chapters</h3>
+      <p class="sample">Turn off a chapter you never use. It leaves the Book's contents and search; links inside the book still open it.</p>
       <div id="tab-rows"></div>
-      <div class="set-btns"><button type="button" class="del" id="tabs-reset">Reset tabs</button></div>
+      <div class="set-btns"><button type="button" class="del" id="tabs-reset">Show every chapter</button></div>
     </div>
     <div class="set-grp" id="set-data"><h3>Backup &amp; reset</h3>
-      <p class="sample">Everything you save lives on this phone only: jobs, people, notes, photos, numbers, take-offs, pins, settings. <b>Back up everything</b> puts it all in one file: save it to iCloud Drive or Files. Deleting the app from the Home Screen deletes everything in it. Your hours, license goal, rules for every job and Recently deleted are in <b>My jobs → ⚙ Jobs settings</b>.</p>
+      <p class="sample">Everything you save lives on this phone only: jobs, people, notes, photos, numbers, take-offs, pins, settings. <b>Back up everything</b> puts it all in one file: save it to iCloud Drive or Files. Deleting the app from the Home Screen deletes everything in it. Your hours, license goal, rules for every job and Recently deleted are in <b>Jobs → ⚙ Jobs settings</b>.</p>
       <div class="set-btns"><button type="button" class="btn" id="bk-all">Back up everything</button><button type="button" class="btn ghost" id="bk-save">Download backup (no photos)</button><button type="button" class="btn ghost" id="bk-copy">Copy backup</button><label class="btn ghost" for="bk-file">Restore from file<input type="file" id="bk-file" accept=".zip,application/zip,application/json,.json,.txt" hidden></label><label class="btn ghost" for="bk-merge">Merge a backup<input type="file" id="bk-merge" accept=".zip,.json,application/zip,application/json" hidden></label></div>
       <p class="status" id="bk-status" role="status"></p>
       <details class="explain"><summary>Back up with a password</summary><div>
@@ -1681,7 +1764,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
       </div>
       <p><b>Utah Plumbers Digital Handbook</b> · residential. A study and field aid for Utah plumbers, not the code: the adopted code, approved plans, manufacturer instructions and your inspector always win.</p>
       <p class="sample" id="set-build"></p>
-      <div class="set-btns"><button type="button" class="btn ghost" id="set-update">Check for update</button><button type="button" class="btn ghost" id="set-stats">Book stats</button><button type="button" class="btn ghost" id="set-scr">Screen log</button></div>
+      <div class="set-btns"><button type="button" class="btn ghost" id="set-update">Check for update</button><button type="button" class="btn ghost" id="set-scr">Screen log</button></div>
     </div>
     </div></div>
   </div>
@@ -1690,15 +1773,16 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
 
   <div class="sheet" id="more" hidden role="dialog" aria-modal="true" aria-labelledby="more-title">
     <div class="sheet-in">
-    <div class="sheet-bar"><h2 id="more-title">More</h2><button type="button" class="close" id="more-close">Done</button></div>
+    <div class="sheet-bar"><h2 id="more-title">Book</h2><button type="button" class="close" id="more-close">Done</button></div>
     <div class="sheet-body"><div class="more-list" id="more-list">
-      <button type="button" data-group="inspect" data-g="inspect"><b>Inspect</b><span>Tests · which code · city inspections</span></button>
-      <button type="button" data-group="contacts" data-g="contacts"><b>Contacts</b><span>Emergency · utilities · tech lines · supply houses</span></button>
-      <button type="button" data-group="site" data-g="site"><b>Jobsite</b><span>Weather go/no-go · safety · electrical</span></button>
-      <button type="button" data-group="learn" data-g="learn"><b>Learn</b><span>How it works · flashcards · glossary · tools · license</span></button>
-      <button type="button" data-group="mine" data-g="mine"><b>Mine</b><span>Jobs · starred · notes · tape · shop</span></button>
+      <button type="button" data-group="rough" data-g="rough"><b>Build</b></button>
+      <button type="button" data-group="mech" data-g="mech"><b>Service</b></button>
+      <button type="button" data-group="trim" data-g="trim"><b>Trim</b></button>
+      <button type="button" data-group="inspect" data-g="inspect"><b>Inspect</b></button>
+      <button type="button" data-group="site" data-g="site"><b>Jobsite</b></button>
+      <button type="button" data-group="learn" data-g="learn"><b>Learn</b></button>
+      <button type="button" data-group="mine" data-g="mine"><b>Saved</b></button>
       <button type="button" data-act="share"><b>Share the book</b><span>QR code for a coworker's phone</span></button>
-      <button type="button" data-act="settings"><b>Settings</b><span>Look · text size · code · backup · about</span></button>
     </div></div></div>
   </div>
   <div class="sheet" id="setup" hidden role="dialog" aria-modal="true" aria-labelledby="setup-title">
@@ -1718,17 +1802,11 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
   </div>
   <div class="tools">
     <nav class="tabs" aria-label="Book sections">
-      <button type="button" data-group="home" data-g="home" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/></svg>Home</button>
-      <button type="button" data-group="calc" data-g="calc" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>Calc</button>
-      <button type="button" data-group="rough" data-g="rough" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5h8a8 8 0 0 1 8 8V21"/><path d="M3 11.5h8a2 2 0 0 1 2 2V21"/><path d="M3 4v9M11.5 21h9"/></svg>Build</button>
-      <button type="button" data-group="mech" data-g="mech" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>Service</button>
-      <button type="button" data-group="trim" data-g="trim" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h11a4 4 0 0 1 4 4v2"/><path d="M8 9V5h3"/><path d="M19 18v1M16 20v1M22 20v1"/></svg>Trim</button>
-      <button type="button" class="wide-tab" data-group="inspect" data-g="inspect" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM8.5 13l2.5 2.5 4.5-5"/></svg>Inspect</button>
-      <button type="button" class="wide-tab" data-group="contacts" data-g="contacts" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Contacts</button>
-      <button type="button" class="wide-tab" data-group="site" data-g="site" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5a7.5 7.5 0 0 1 15 0"/><path d="M10 9.3V7h4v2.3"/><path d="M12 7v9.5"/><path d="M2 16.5h17.5a2.5 2.5 0 0 1 2.5 2.5H2z"/></svg>Jobsite</button>
-      <button type="button" class="wide-tab" data-group="learn" data-g="learn" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg>Learn</button>
-      <button type="button" class="wide-tab" data-group="mine" data-g="mine" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8.5 8V5.5h7V8M3 13.5h18M10.5 12v3h3v-3"/></svg>Mine</button>
-      <button type="button" class="more-tab" id="more-btn" data-g="more" aria-pressed="false" aria-haspopup="dialog" aria-controls="more"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>More</button>
+      <button type="button" data-door="home" data-group="home" data-g="home" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/></svg>Home</button>
+      <button type="button" data-door="calc" data-group="calc" data-g="calc" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>Calc</button>
+      <button type="button" data-door="book" data-g="book" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg>Book</button>
+      <button type="button" data-door="jobs" data-group="jobs" data-g="jobs" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8.5 8V5.5h7V8M3 13.5h18M10.5 12v3h3v-3"/></svg>Jobs</button>
+      <button type="button" data-door="call" data-group="contacts" data-g="contacts" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Call</button>
     </nav>
     <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
       <input id="q" type="search" placeholder="Search: trap arm, 2x6, TJI, Moen 1222, 811…" aria-label="Search the book" autocomplete="off"></div>
@@ -1769,10 +1847,9 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
 
   <!-- ================= CALC ================= -->
     <section data-sec="home" id="home-card" data-kw="home start dashboard recent offline emergency my jobs">
-    <div class="sec-head"><h2>Home</h2><small>Today · shortcuts · jobs</small></div>
+    <div class="sec-head"><h2>Home</h2></div>
     <div id="home-body"></div>
     <button type="button" class="tip" id="tip" hidden aria-expanded="false"><span class="badge">TIP</span> <span id="tip-q"></span><span class="tip-a" id="tip-a" hidden></span></button>
-    <button type="button" class="news-line" id="news-go"><span class="dot" id="news-dot" hidden></span><b>What's new:</b> <span id="news-txt"></span> ›</button>
     <p class="note"><button type="button" class="linkish" id="setup-open">Set up: code, text size</button></p>
   </section>
 <section data-sec="home" data-kw="which tool situation help weird piping odd angle obstacle what calculator do i use all calculators list index">
@@ -2516,7 +2593,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><th>Measure long</th><td>Your ruler slip is the same size on a short line or a long one, so a long line spreads it thin. Calibrate on the longest written dimension you can find: a ¹⁄₃₂" slip on a 30 ft line is ⅒ the error per foot of the same slip on a 3 ft line. A thick wall line can be an inch or more wide at ¼".</td></tr>
         <tr><th>Both directions</th><td>Copies can stretch more one way than the other. In <b>Scale a plan → Calibrate</b>, fill in the optional 2nd dimension running the other way: it tells you if the copy stretched.</td></tr>
         <tr><th>Which line?</th><td>Plans dimension to the stud face, foundation face or centerline: the note or the dimension's end ticks say which. Fixture rough-ins count from the <b>finished</b> wall.</td></tr>
-        <tr><th>PDF on a phone</th><td>Zoom alone has no scale. Add the PDF to a job (<b>Mine → Jobs</b> → the job → <b>Add files</b>), tap it, <b>Open full screen</b>, then <b>📏 Measure</b>: calibrate on a written dimension and check a second one before you trust it. <b>📍 Pins</b> put a numbered note on the sheet.</td></tr>
+        <tr><th>PDF on a phone</th><td>Zoom alone has no scale. Add the PDF to a job (<b>Jobs</b> → the job → <b>Add files</b>), tap it, <b>Open full screen</b>, then <b>📏 Measure</b>: calibrate on a written dimension and check a second one before you trust it. <b>📍 Pins</b> put a numbered note on the sheet.</td></tr>
         <tr><th>Site plans</th><td>Engineer's scale (1" = 20', 30'…) for the sewer lateral and water service. Use the invert elevations (IE) for your fall budget: <b>Calc → Grade → Slope &amp; fall</b> and <b>Calc → Grade → Laser rod targets</b>.</td></tr>
         <tr><th>Your own sketch</th><td>Use <b>Real → paper</b> above to draw an iso or a take-off to scale on graph paper.</td></tr>
       </tbody></table></div>
@@ -2915,7 +2992,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><th>Under the slab</th><td>PEX water lines: one continuous run, no fittings under the slab, sleeved where they leave the concrete (<b>Build → Materials → PEX install</b>).</td></tr>
         <tr><th>Before cover</th><td>Under test and inspected before backfill or the pour. Flag stub-ups so the finisher doesn't bury or bend them.</td></tr>
       </tbody></table></div>
-    <p class="note">Before digging: <b>Blue Stakes 811</b> (<b>Contacts → Call → Utilities &amp; state lines</b>). What the paint colors mean: <b>Jobsite → Electrical → Power lines</b>. Trench 5 ft or deeper: shore, shield or slope (<b>Jobsite → Safety</b>).</p>
+    <p class="note">Before digging: <b>Blue Stakes 811</b> (<b>Call → Emergency → Utilities &amp; state lines</b>). What the paint colors mean: <b>Jobsite → Electrical → Power lines</b>. Trench 5 ft or deeper: shore, shield or slope (<b>Jobsite → Safety</b>).</p>
   </section>
 <section data-sec="drains" data-kw="frost depth 30 ground soil collapsible settlement groundwater water table utah lake vineyard radon climate design temperature elevation">
     <div class="sec-head"><h2>Ground &amp; climate</h2><small>Utah County</small></div>
@@ -3611,7 +3688,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><td>Y 2022</td><td>Z 2023</td><td></td></tr>
       </tbody></table></div>
     </details>
-    <p class="note">Older units used other codes (older A.O. Smith: a month letter plus 2-digit year). <span class="badge why">WHY</span> Age decides repair vs. replace and whether the warranty still applies. Chart for more brands: <b>Contacts → Tech lines</b>.</p>
+    <p class="note">Older units used other codes (older A.O. Smith: a month letter plus 2-digit year). <span class="badge why">WHY</span> Age decides repair vs. replace and whether the warranty still applies. Chart for more brands: <b>Call → Tech lines</b>.</p>
   </section>
   <section data-sec="heaters" data-topic="Service" data-kw="altitude elevation tankless navien rinnai dip switch high altitude setting 4500 menu 1.2.14 v65 derate gas water heater">
     <div class="sec-head"><h2>Altitude settings</h2><small>Utah County ≈ 4,500 ft</small></div>
@@ -3785,7 +3862,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><td data-label="Problem"><b>Leak at the bypass</b></td><td data-label="Look at">Dry or pinched O-rings, pipe pulling sideways on the valve.</td><td data-label="Fix">New O-rings with silicone grease (never petroleum grease). Support the pipe.</td></tr>
         <tr><td data-label="Problem"><b>"The water feels slimy"</b></td><td data-label="Look at">Normal: soft water doesn't leave soap scum, so skin feels slick.</td><td data-label="Fix">Use less soap. Nothing to repair.</td></tr>
       </tbody></table></div>
-    <p class="note">Trade practice, not code. The maker's tech line is in <b>Contacts → Tech lines → Water treatment</b>. Have the model and serial ready.</p>
+    <p class="note">Trade practice, not code. The maker's tech line is in <b>Call → Tech lines → Water treatment</b>. Have the model and serial ready.</p>
   </section>
   <section data-sec="treat" data-kw="sediment filter spin down cartridge micron big blue 4.5 x 20 whole house filter carbon chlorine chloramine uv ultraviolet well reverse osmosis ro air gap faucet nsf 42 53 55 58 pressure drop housing wrench o-ring">
     <div class="sec-head"><h2>Filters</h2><small>Sediment · carbon · UV · RO</small></div>
@@ -3935,7 +4012,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><td data-label="Brand"><b>Crystal-Right units</b></td><td data-label="What it is">Softeners filled with Mineral-Right's zeolite instead of resin, mostly on wells.</td><td data-label="On the job">Pipes like a softener; settings differ. <b>Service → Treatment → Zeolite</b>.</td></tr>
         <tr><td data-label="Brand"><b>Kangen</b> (Enagic) <b>· Tyent</b></td><td data-label="What it is">Water ionizers: countertop or under-sink.</td><td data-label="On the job">Cold feed at the kitchen sink plus a waste line. Hard water scales the plates, so they go after the softener. How they work: <b>Service → Treatment → Not softeners</b>.</td></tr>
       </tbody></table></div>
-    <p class="note">Phone numbers: <b>Contacts → Tech lines → Water treatment</b>. Brand names belong to their owners; the manual that came with the unit wins.</p>
+    <p class="note">Phone numbers: <b>Call → Tech lines → Water treatment</b>. Brand names belong to their owners; the manual that came with the unit wins.</p>
   </section>
   <section data-sec="hotwater" data-kw="recirculation recirc pump dedicated return loop crossover comfort valve grundfos demand button timer aquastat check valve legionella insulation r-3 wait for hot water pipe volume">
     <div class="sec-head"><h2>Recirculation</h2><small>Hot water without the wait</small></div>
@@ -4050,7 +4127,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
       <tbody>
         <tr><th>Before you start</th><td>Shoe covers and a drop cloth. Ask what happened and what's been tried, <b>including any drain chemicals</b>. Photo the area before you touch it. Find the shutoff and make sure it works <b>first</b>.</td></tr>
         <tr><th>Water</th><td>Shut it off and open a fixture below to bleed the pressure before you open anything. Bucket and towels ready. Old stops and gate valves may not hold, or may break: know where the main is.</td></tr>
-        <tr><th>Gas</th><td>Smell gas: get out. From outside call <span class="pn">911</span> or Enbridge <span class="pn">1-800-767-1689</span> (<b>Contacts → Call → Emergency</b>). After any gas work, leak-test every joint you touched. <b>Never cap or plug a T&amp;P valve or its drain.</b></td></tr>
+        <tr><th>Gas</th><td>Smell gas: get out. From outside call <span class="pn">911</span> or Enbridge <span class="pn">1-800-767-1689</span> (<b>Call → Emergency</b>). After any gas work, leak-test every joint you touched. <b>Never cap or plug a T&amp;P valve or its drain.</b></td></tr>
         <tr><th>Electric</th><td>Electric water heater: breaker off and <b>test it dead</b> before you touch the elements (<b>Jobsite → Electrical → Test before you touch</b>). Never power an element in an empty tank.</td></tr>
         <tr><th>Drains</th><td>Chemicals were used: gloves and goggles, and expect splash when it opens. Never mix chemicals. Cable machine: no loose gloves or sleeves near the cable; foot off the pedal before you grab it.</td></tr>
         <tr><th>Old houses</th><td>Treat old pipe wrap and paint as asbestos and lead until someone checks (<b>Jobsite → Safety → Heat, cold, asbestos, spillage</b>).</td></tr>
@@ -4067,7 +4144,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
   <section data-sec="codes" data-kw="water heater error code error code fault code rinnai 10 11 12 14 16 25 lc tankless diagnostic">
     <div class="sec-head"><h2>Rinnai tankless codes</h2><small>From Rinnai's diagnostic code guide</small></div>
     <div class="x"><table class="t"><tbody><tr data-search="05 bypass flow control fault measure the bypass device (44–52 ω); check the air filter and vent."><th class="k">05</th><td><b>Bypass flow control fault</b><div class="sub">Measure the bypass device (44–52 Ω); check the air filter and vent.</div></td></tr><tr data-search="10 air or vent restriction condensate draining? clean the inlet filter; inspect intake and exhaust."><th class="k">10</th><td><b>Air or vent restriction</b><div class="sub">Condensate draining? Clean the inlet filter; inspect intake and exhaust.</div></td></tr><tr data-search="11 no ignition gas on and inlet pressure, igniter spark, flame rod loose or fouled."><th class="k">11</th><td><b>No ignition</b><div class="sub">Gas on and inlet pressure, igniter spark, flame rod loose or fouled.</div></td></tr><tr data-search="12 flame failure (often exhaust being re-ingested) inlet gas pressure, vent clearances and length, electrode and rod tight."><th class="k">12</th><td><b>Flame failure (often exhaust being re-ingested)</b><div class="sub">Inlet gas pressure, vent clearances and length, electrode and rod tight.</div></td></tr><tr data-search="14 overheat / thermal fuse gas type matches the plate, the gas-solenoid dip switch off, clearances, overheat switch harness."><th class="k">14</th><td><b>Overheat / thermal fuse</b><div class="sub">Gas type matches the plate, the gas-solenoid DIP switch OFF, clearances, overheat switch harness.</div></td></tr><tr data-search="16 over-temperature / airflow at terminal or fan vent terminal airflow, fan, check valve behind the fan, heat exchanger blockage."><th class="k">16</th><td><b>Over-temperature / airflow at terminal or fan</b><div class="sub">Vent terminal airflow, fan, check valve behind the fan, heat exchanger blockage.</div></td></tr><tr data-search="19 electrical short (dc), no flame unplug components one at a time and cycle to find the short."><th class="k">19</th><td><b>Electrical short (DC), no flame</b><div class="sub">Unplug components one at a time and cycle to find the short.</div></td></tr><tr data-search="25 condensate float switch tripped pump power, drain clogged or frozen, wiring, air gap in the drain."><th class="k">25</th><td><b>Condensate float switch tripped</b><div class="sub">Pump power, drain clogged or frozen, wiring, air gap in the drain.</div></td></tr><tr data-search="32–34 thermistor / temperature sensor fault harness, scale on the sensor, resistance vs. the typical values. 34: also gas type, dip switches, manifold pressure."><th class="k">32–34</th><td><b>Thermistor / temperature sensor fault</b><div class="sub">Harness, scale on the sensor, resistance vs. the typical values. 34: also gas type, DIP switches, manifold pressure.</div></td></tr><tr data-search="47 recirc flow under 1.3 gpm valves open, filters clean, pump running."><th class="k">47</th><td><b>Recirc flow under 1.3 gpm</b><div class="sub">Valves open, filters clean, pump running.</div></td></tr><tr data-search="61 recirculation setup fault recirc dip switches for the system type; bypass plug and filter set up right; bleed air; valves open."><th class="k">61</th><td><b>Recirculation setup fault</b><div class="sub">Recirc DIP switches for the system type; bypass plug and filter set up right; bleed air; valves open.</div></td></tr><tr data-search="63 air or a leak in the recirc loop bleed air; look for leaks when the pump runs."><th class="k">63</th><td><b>Air or a leak in the recirc loop</b><div class="sub">Bleed air; look for leaks when the pump runs.</div></td></tr><tr data-search="71 solenoid valve fault (sv0–sv3) service procedure in the rinnai guide."><th class="k">71</th><td><b>Solenoid valve fault (SV0–SV3)</b><div class="sub">Service procedure in the Rinnai guide.</div></td></tr><tr data-search="lc# scale warning flush the heat exchanger; check hardness and consider treatment. confirm in the unit's manual."><th class="k">LC#</th><td><b>Scale warning</b><div class="sub">Flush the heat exchanger; check hardness and consider treatment. Confirm in the unit's manual.</div></td></tr></tbody></table></div>
-    <p class="note">From Rinnai's "Troubleshooting TWH Diagnostic Codes" guide; follow its full service steps and safety notes. Maker tech lines: <b>Contacts → Tech lines</b>.</p>
+    <p class="note">From Rinnai's "Troubleshooting TWH Diagnostic Codes" guide; follow its full service steps and safety notes. Maker tech lines: <b>Call → Tech lines</b>.</p>
   </section>
   <section data-sec="codes" data-kw="water heater error code bradford white icon gas valve status light flashes blinking led codes water heater">
     <div class="sec-head"><h2>Bradford White ICON light</h2><small>Atmospheric gas tanks · flashes, then a 3 s pause</small></div>
@@ -4076,7 +4153,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
   </section>
   <section data-sec="codes" data-kw="water heater error code a.o. smith ao smith state american rheem ruud richmond status light blinking codes gas valve">
     <div class="sec-head"><h2>A.O. Smith, Rheem and others</h2><small>Read the label, not the internet</small></div>
-    <p class="note" style="border-top:0">These brands use several different gas controls, and the same flash count can mean different things on different valves. The flash chart is on a label on the gas valve or the jacket, and in the manual for that model number. <span class="badge why">WHY</span> A forum chart for the wrong valve sends you after the wrong part. Maker tech lines are in <b>Contacts → Tech lines</b>; have the model and serial ready (<b>Service → Water heaters → Water heater age</b>).</p>
+    <p class="note" style="border-top:0">These brands use several different gas controls, and the same flash count can mean different things on different valves. The flash chart is on a label on the gas valve or the jacket, and in the manual for that model number. <span class="badge why">WHY</span> A forum chart for the wrong valve sends you after the wrong part. Maker tech lines are in <b>Call → Tech lines</b>; have the model and serial ready (<b>Service → Water heaters → Water heater age</b>).</p>
   </section>
   <section data-sec="codes" data-kw="water heater error code noritz error code 11 12 16 90 tankless ignition failure flame loss high temperature combustion abnormality">
     <div class="sec-head"><h2>Noritz tankless codes</h2><small>From Noritz · your model's manual wins</small></div>
@@ -4088,7 +4165,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><td><b>16</b></td><td>Outlet water too hot</td><td>Usually <b>scale</b> on the heat exchanger: flush it (Utah water). Also a very low flow.</td></tr>
         <tr><td><b>90</b></td><td>Combustion abnormality</td><td>Vent, intake, fan and burner: basic maintenance, clear any blockage, check the vent run against the manual.</td></tr>
 </tbody></table></div>
-    <p class="note"><a href="https://noritz.com/how-to-resolve-the-seven-most-common-noritz-tankless-error-codes" target="_blank" rel="noopener">Noritz: common codes</a> · <a href="https://help.noritz.com/?p=132" target="_blank" rel="noopener">Noritz help: code 90</a>. Code meanings shift between models: check the manual or call Noritz (<b>Contacts → Tech lines</b>).</p>
+    <p class="note"><a href="https://noritz.com/how-to-resolve-the-seven-most-common-noritz-tankless-error-codes" target="_blank" rel="noopener">Noritz: common codes</a> · <a href="https://help.noritz.com/?p=132" target="_blank" rel="noopener">Noritz help: code 90</a>. Code meanings shift between models: check the manual or call Noritz (<b>Call → Tech lines</b>).</p>
   </section>
   <section data-sec="codes" data-kw="water heater error code takagi error code 111 121 391 741 tankless ignition failure flame loss air fuel ratio rod remote communication">
     <div class="sec-head"><h2>Takagi tankless codes</h2><small>From Takagi's manuals · model matters</small></div>
@@ -4240,7 +4317,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><td><b>American Standard Flash</b><div class="sub">RU101 rough</div></td><td>American Standard trims for the Flash valve. One cartridge = ceramic mixing disc + balancing spool.</td><td class="sub">In valve</td></tr>
         <tr><td><b>GROHE GrohFlex</b><div class="sub">Universal rough-in box 35026000</div></td><td>GrohFlex pressure-balance or thermostatic kits. The control module ships with the trim. Stops and a flushing plug built in.</td><td class="sub">With trim</td></tr>
       </tbody></table></div>
-    <p class="note">Part numbers checked on maker and supplier pages, Oct 2026. Models change; the box and the maker's site win. Phone numbers: <b>Contacts → Tech lines</b>.</p>
+    <p class="note">Part numbers checked on maker and supplier pages, Oct 2026. Models change; the box and the maker's site win. Phone numbers: <b>Call → Tech lines</b>.</p>
   </section>
   <section data-sec="trim" data-kw="finish trim toilet lav faucet kitchen disposer dishwasher knockout angle stop supply wax ring closet bolts high loop air gap">
     <div class="sec-head"><h2>Trim-out: rest of the house</h2><small>Common trim-day catches</small></div>
@@ -4325,7 +4402,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
       <li><span><b>Find a number.</b> See <b>Where the number lives</b> below. Numbers like "A112.18.1" or "ASSE 1016" are <b>standards</b>, not model numbers.</span></li>
       <li><span><b>Pull the worn part and read its stamp.</b> Cartridges, stems and flappers are usually stamped. A stamp can be a <b>component number</b> rather than the order number; the maker's tech line can translate it.</span></li>
       <li><span><b>Measure what you can't read.</b> Length, OD, spline count on the stem, thread size (see <b>Threads &amp; sizes</b>). Write it on the photo.</span></li>
-      <li><span><b>Search the maker's part finder</b> by model, or call their tech line with the photos, model and serial (<b>Contacts → Tech lines</b>).</span></li>
+      <li><span><b>Search the maker's part finder</b> by model, or call their tech line with the photos, model and serial (<b>Call → Tech lines</b>).</span></li>
       <li><span><b>Take the old part to the counter.</b> Matching side by side beats any description. Ask for their cartridge or stem identifier book.</span></li>
     </ol>
     <p class="note">New construction shortcut: the builder's <b>fixture selection sheet</b> lists every model in the house. Get it once per subdivision and keep a photo on your phone.</p>
@@ -4351,7 +4428,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
   <section data-sec="idhow" data-kw="part finder links websites lookup identify model support help supply house ferguson winsupply fluidmaster korky water heater age chart internachi">
     <div class="sec-head"><h2>ID help &amp; parts sources</h2><small>Official pages · supply houses</small></div>
     <div class="x"><table class="t"><tbody id="list-parts"></tbody></table></div>
-    <p class="note">Calling instead? Maker tech lines are in <b>Contacts → Tech lines</b>. Have photos, model, serial and install date ready.</p>
+    <p class="note">Calling instead? Maker tech lines are in <b>Call → Tech lines</b>. Have photos, model, serial and install date ready.</p>
   </section>
   <section data-sec="idhow" data-kw="install instructions guide pdf parts find model moen delta kohler pfister grohe">
     <div class="sec-head"><h2>Install guides &amp; finders</h2><small>Official links</small></div>
@@ -4646,7 +4723,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
       <thead><tr><th>#</th><th>Phase</th><th>What you're doing · when it's ready</th></tr></thead>
       <tbody>
         <tr><td class="n">1</td><td><b>Underground</b><div class="sub">ground / sub-rough</div></td><td>Building drain, under-slab branches, water service sleeve. Under test and inspected <b>before the pour</b>. Some cities do the sewer lateral separately.</td></tr>
-        <tr><td class="n">2</td><td><b>Top-out</b> (rough-in)<div class="sub">4-way</div></td><td>After framing: stacks, vents through the roof, branch drains, water, gas. Tubs and showers set, nail plates on. All under test <b>before insulation</b>.</td></tr>
+        <tr><td class="n">2</td><td><b>Rough-in</b><div class="sub">Also called top-out · 4-way</div></td><td>After framing: stacks, vents through the roof, branch drains, water, gas. Tubs and showers set, nail plates on. All under test <b>before insulation</b>.</td></tr>
         <tr><td class="n">3</td><td><b>Gas</b></td><td>Piping under test. Often the same visit as rough.</td></tr>
         <tr><td class="n">4</td><td><b>Finish</b><div class="sub">trim</div></td><td>After paint: toilets, faucets, sinks, disposer, heater hookups, hose bibbs.</td></tr>
         <tr><td class="n">5</td><td><b>Final</b></td><td>Everything working, heater fired, no leaks. The meter is often on the city's public-works final.</td></tr>
@@ -4658,13 +4735,13 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
     <details class="explain"><summary>What is this? When do I use it?</summary><div><p><b>Use it when</b> you are about to call for an inspection.</p><p><b>How:</b> pick the inspection and tick each item as you check it on site. These ticks are a scratch list on this phone. To keep the checks with a job (dated, in its report), tap the job under <b>Check it on a job</b>.</p><p><b>Edit or reorder</b> changes this list and the starting list for new jobs; jobs you already have keep theirs. Typical items: your city's list and your lead win.</p></div></details>
     <div class="seg" id="ck-phase" role="group" aria-label="Which inspection">
       <button type="button" data-ph="under" aria-pressed="true">Underground</button>
-      <button type="button" data-ph="rough" aria-pressed="false">Top-out</button>
+      <button type="button" data-ph="rough" aria-pressed="false">Rough-in</button>
       <button type="button" data-ph="final" aria-pressed="false">Final</button>
     </div>
     <ul class="tick" id="ck-list"></ul>
     <div class="tick-foot"><span id="ck-count" aria-live="polite"></span><span><button type="button" class="linkish" id="ck-edit" aria-pressed="false">Edit or reorder</button> · <button type="button" class="linkish" id="ck-clear">Uncheck all</button></span></div>
     <div id="ck-edbox" hidden>
-      <p class="note">↑ ↓ change the order, ✎ changes the words, × takes it off. This is also the starting checklist for this stage on <b>new</b> jobs in My jobs; jobs you already have keep theirs.</p>
+      <p class="note">↑ ↓ change the order, ✎ changes the words, × takes it off. This is also the starting checklist for this stage on <b>new</b> jobs in Jobs; jobs you already have keep theirs.</p>
       <div class="calc"><label for="ck-new" class="wide">Add to this list<input id="ck-new" type="text" autocomplete="off" enterkeyhint="done" placeholder="Something your city or lead wants"></label></div>
       <div class="set-btns"><button type="button" class="btn ghost" id="ck-add">Add item</button><button type="button" class="btn ghost" id="ck-book" hidden>Back to the book's list</button></div>
     </div>
@@ -4806,7 +4883,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
       </tbody></table></div>
     <p class="note">Found something wrong? <b>Settings → About</b> has how to reach us.</p>
   </section>
-  <section data-sec="code" data-low="1" data-kw="disclaimer disclaimers terms of use liability warranty as is risk safety responsibility not legal advice not professional advice calculators estimates proof photos reports records data loss backup privacy trademarks brands weather third party links">
+  <section data-sec="code" data-low="1" data-kw="about this book contact author who made built by deklan patrick kelley feedback report a mistake wrong number disclaimer disclaimers terms of use liability warranty as is risk safety responsibility not legal advice not professional advice calculators estimates proof photos reports records data loss backup privacy trademarks brands weather third party links">
     <div class="sec-head"><h2>Disclaimers &amp; terms of use</h2><small>Read once · using the book means you agree</small></div>
     <div class="x"><table class="t wrap"><tbody>
       <tr><th>A field aid, not the code</th><td>This book sums up codes, standards and manufacturer instructions in plain words to help you study and work. It can be incomplete, out of date or wrong for your job. The adopted code, your city's amendments and inspector, the approved plans, the manufacturer's instructions and your employer's rules always win. Check them before you rely on anything here.</td></tr>
@@ -4996,7 +5073,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
   </section>
   <section data-sec="emergency" data-kw="smell gas gas smell odor rotten egg leak 911 injury poison fumes power line">
     <div class="sec-head"><h2>Emergency</h2><small>Tap to call · hold to copy</small></div>
-    <p class="note" style="border-top:0;border-bottom:1px solid var(--rule)">Maker tech-support lines (Moen, Rheem, Navien and about 40 more) are in <b>Contacts → Tech lines</b>.</p>
+    <p class="note" style="border-top:0;border-bottom:1px solid var(--rule)">Maker tech-support lines (Moen, Rheem, Navien and about 40 more) are in <b>Call → Tech lines</b>.</p>
     <div class="lang-bar"><button type="button" class="lang-btn" aria-pressed="false">Español</button></div>
     <div class="lang-en"><div class="x"><table class="t">
       <tbody>
@@ -5033,7 +5110,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><td><b>Spill</b> (fuel, glycol, sewage) into a storm drain, ditch or creek</td><td>DEQ 24-hr incidents <span class="pn">801-536-4123</span><div class="sub">Then: Big or dangerous: <span class="pn">911</span>. Some need the National Response Center <span class="pn">1-800-424-8802</span></div></td></tr>
         <tr><td><b>Backflow tester</b> or cross-connection question</td><td>DDW cross-connection program <span class="pn">385-600-3378</span><div class="sub">Certified testers: <a href="https://deq.utah.gov/drinking-water/cross-connection-control-backflow-prevention" target="_blank" rel="noopener">DDW tester lookup ↗</a>. Then: the water system's own backflow program.</div></td></tr>
         <tr><td><b>Code question</b></td><td>Your journeyman or super, then the city inspector or plans examiner (<b>Inspect → Cities → Look up a city</b>)<div class="sub">Then: Only the local building official can rule. ICC <span class="pn">1-888-422-7233</span> sells the books.</div></td></tr>
-        <tr><td><b>Part ID</b>, error code, warranty</td><td>The maker's tech line: <b>Contacts → Tech lines</b><div class="sub">Then: Photo the rating plate first (model + serial)</div></td></tr>
+        <tr><td><b>Part ID</b>, error code, warranty</td><td>The maker's tech line: <b>Call → Tech lines</b><div class="sub">Then: Photo the rating plate first (model + serial)</div></td></tr>
         <tr><td><b>Hole through an I-joist</b>, LVL or truss</td><td>Joist maker: Weyerhaeuser <span class="pn">1-888-453-8358</span> · BCI <span class="pn">1-800-232-0788</span><div class="sub">Then: Trusses: never cut. The super gets the truss engineer.</div></td></tr>
         <tr><td><b>Power line down</b> or power out at the site</td><td>Rocky Mountain Power <span class="pn">1-877-508-5088</span><div class="sub">Then: Stay 35 ft away from a downed line</div></td></tr>
         <tr><td><b>Someone's hurt</b></td><td><span class="pn">911</span> if serious<div class="sub">Then: your employer reports to UOSH <span class="pn">801-530-6901</span> within 8 hr</div></td></tr>
@@ -5632,70 +5709,6 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
       </tbody></table></div>
     <p class="note">From journeymen on Heating Help, Mike Holt's forum and a 2025 PHCC apprentice feature.</p>
   </section>
-  <section data-sec="start" data-low="1" data-kw="about this book contact author who made built by deklan patrick kelley phone email changelog update version feedback report a mistake wrong number">
-    <div class="sec-head"><h2>What's new</h2><small>Newest first · fixes are listed too</small></div>
-    <div class="x"><table class="t">
-      <tbody>
-        <tr><th>Dec 7, 2026 · New: Proof camera</th><td><b>Mine → Proof camera</b>, and <b>📷 Proof photo</b> on Home: a proof photo with no job needed. It's stamped with the date and time, the GPS spot, a label you type (like "Lot 14 · water heater") and your name, with the same fingerprint that shows it hasn't been changed. It has <b>its own stamp settings</b> (what prints, where, size, look, location on or off, your own line), separate from job proof photos. Photos stay in the camera until you move one into a job: tap it, pick the job, <b>Move it</b>. It lands on the stage that job is at, stamp unchanged, and the job's activity log says where it came from. Camera photos go in <b>Back up everything</b>, go to Recently deleted when deleted, and are never counted as "photos with no job".</td></tr>
-        <tr><th>Dec 7, 2026 · Safer saves, sharper small answers</th><td><b>Your jobs:</b> opening or closing a help section inside a job can no longer save over jobs changed in another tab. One damaged photo no longer stops <b>Back up everything</b>: it's left out and the message says so. If photos can't be read at all, the backup says it has jobs only and the reminder keeps asking. When the phone's space is full, every save that fails says so (it used to wait a minute, so a note could look saved when it wasn't). Recently deleted only erases photos after the emptier list is saved. A restore that doesn't all fit puts everything back. If your jobs ever can't be read, the message has a <b>Save that copy</b> button. <b>Math:</b> small answers no longer round off by more than a fifth (3 ft at 1/16"/ft reads 3/16", not ¼"). The Feet-inch calculator shows the exact answer when ⅛" rounding hides part of what you typed (5'6" − 1/16), and takes "/" as divide (12' / 5). Pressure at the fixture shows 0 psi, no flow, instead of a negative number. The individual vent box needs a length over 0. Rolled-fitting turns read 0°, not 0.0000019°. Roof pitch reads as a fraction (⅛ in 12). The Altitude derate heading says it counts from sea level. <b>Search:</b> "smell gas" puts Emergency first, "water heater error code" finds the Error codes cards, and "top out" lists the <b>Before you call it in</b> checklist. <b>Wording:</b> the gas line on Service work dos &amp; don'ts matches Emergency (911 or Enbridge, from outside); the expansion tank row cites 607.3 only.</td></tr>
-        <tr><th>Dec 3, 2026 · Plans with a huge picture</th><td><b>Fix (next step for plans that close the app):</b> the app now reads how big the pictures inside a plan are (a photo or scan placed on a sheet can be far bigger than it looks, and iPhone has to open it at full size). If the phone has already closed the app on a plan in light mode, pictures over 16 million dots are left out of that plan and the note at the bottom says so; <b>Open in another app</b> still shows them. Settings → About → <b>Screen log</b> now also lists the plan's biggest picture, so we can see whether that's what's eating the memory.</td></tr>
-        <tr><th>Dec 3, 2026 · Plans: light mode on iPhone</th><td><b>Fix (for big plan sets that close the app):</b> on iPhone and iPad, plans now draw lighter: fewer dots per sheet, only the sheets on screen, and smaller close-ups (still sharp at normal zoom, a touch softer zoomed all the way in). If the phone still closes the app with a plan open, that plan opens in an even lighter mode next time, and the note at the bottom says <b>light mode</b>. <b>Check it:</b> Settings → About → <b>Screen log</b> now shows the plan's size and the exact step it was on (opening, drawing sheet 3, a close-up…) when the phone closed the app, so the next fix can go straight at it.</td></tr>
-        <tr><th>Dec 2, 2026 · No more going back to an old version</th><td><b>Fix:</b> after the phone closed and reopened the app (for example while a big plan was open), it could come back as an older build, with the old look and Home page. The app now only ever falls back to its own current saved copy, always asks for the newest page instead of trusting the phone's own stored copy, never swaps a newer page for an older one, and clears out saved copies of older builds once the new one is ready. Your jobs, photos, plans and settings are not touched. <b>Check it:</b> Settings → About → Screen log now lists the saved copies and offline helpers on the phone, so if anything old is still hiding it shows up there.</td></tr>
-      </tbody></table></div>
-    <details class="more" id="news-older"><summary>Older changes (48)</summary>
-    <div class="x"><table class="t">
-      <tbody>
-        <tr><th>Dec 2, 2026 · Plans no longer restart the app</th><td><b>Fix:</b> opening a plan, scanned plan sets most of all, could use so much memory that the iPhone shut the app down and it started over on Home. Plans now load much lighter: huge scanned pictures are shrunk as they open (still readable zoomed in), each sheet lets go of its picture once it's drawn, and iPhones keep fewer sheets drawn at once. On a heavy test plan that cut the memory used from about 1.6 GB to about 0.3 GB. If the phone ever does close the app with a plan open, it now says so, takes you back to that job, and notes it in <b>Settings → About → Screen log</b>. Zoomed in, the sheet you're on keeps its picture so panning stays quick. Looking at a file and closing it no longer re-saves the whole file (megabytes for a plan set) unless you changed something. The license card shows the next renewal: Nov 30, 2028, and the drought row says how long the governor's order lasts.</td></tr>
-        <tr><th>Nov 28, 2026 · Easier to find, cleaner, checked</th><td><b>Search:</b> "topout", "top out" and "top-out" all find the same cards. So do "four way" and "4-way". "Earthquake" finds the seismic rules, short words like <b>PI</b> match only the word, "new job" opens My jobs, and What's new sinks to the bottom. <b>Stars:</b> the ☆ on cards is now <b>Starred</b> (it was "Pinned"), so it doesn't get mixed up with 📌 job pins or 📍 plan pins, and proof photos have their own 🛡 mark. <b>Plans:</b> a PDF in a job opens straight to full screen, and <b>File info</b> has its note, save and delete. <b>Fixes:</b> sewer hookup wording matches Utah law (within 300 ft of the property line, where the sewer is accessible). The two Utah amendment cards point to each other, with IPC first. Bigger tap targets, the Fall box says inches, a tiny answer reads "less than 1/8" instead of 0", and continuing-ed (CE) is spelled out on the license banner. <b>Checked:</b> pump, AAV, flush valve, gas tubing and hydrant tech lines against each maker's site, plus the trap-arm, fixture-unit, pipe-support and vent-size rules against ICC text. A duplicate dishwasher row is gone.</td></tr>
-        <tr><th>Nov 28, 2026 · New in Learn</th><td><b>Field math drills</b> (Learn → Study): fresh offset, fall, tape-math and cut-length problems, checked to 1/16", with the steps when you miss. <b>2021 IPC vs 2024 IPC</b> (Inspect → Which code): four more changes from ICC's own summaries (tracer wire on plastic sewer, 2 gpm showerheads, expansive soil, commercial restrooms) and how to spot changed sections in the 2024 book. <b>Reading plans</b> (Calc → Plans → Plan abbreviations): more letters (TYP, UNO, NIC, VIF, SS/SD on site plans), letters that mean two things, and how sheet numbers like P-101 work. <b>Where Utah water goes</b> (Learn → How it works → From the main to the sewer): Saratoga Springs' water sources and where its sewage is treated. New drawings on <b>Air gap vs air break</b>, <b>Why fittings face one way</b> and <b>How a backwater valve works</b>.</td></tr>
-        <tr><th>Nov 28, 2026 · Mark up: fix any mark, more tools</th><td><b>Mark up</b> on a job photo: <b>✥ Move</b> picks up any mark you already drew. Drag it, tap a color or thickness to change it, or <b>Delete mark</b>. <b>Undo ↶</b> and the new <b>Redo ↷</b> step through every change. New marks: <b>Line</b>, <b>Box</b> and <b>Dim</b> (a dimension line with arrows on both ends and an optional label like 8"). Pick <b>Thin, Medium or Thick</b>, and four more colors: orange, green, black and white (black marks get a white edge so they show on dark spots). <b>Photos</b> now zoom in up to 16× (it stopped near 8×), so you can get right up on a gauge or a label. Photos are saved the same size as before.</td></tr>
-        <tr><th>Nov 28, 2026 · Wrong info fixed, saved jobs safer</th><td><b>Fixes (from a full review):</b> Utah replaces the IRC energy chapter, so the hot-water insulation and recirculation rows are now marked as model IECC, not Utah house code (Utah Code 15A-3-203). Through-roof vents on a house: Utah's 12" IPC amendment reaches the IRC too (15A-3-201(2)); confirm with your inspector. Utah adds an air test for plastic DWV (15A-3-204). Fixed AAV, irrigation backflow, MTECH journeyman test, county code editions, a trench flashcard and the NOx date. <b>Field math:</b> the laser rod start box reads feet, Average accepts minus numbers and ranges like 62-58, and <b>5 1/2'</b> reads as 5½ ft. <b>Plans:</b> a plan that wouldn't reopen on iPhone now re-reads itself and opens. Measuring no longer pops the calibration panel open. <b>Saved jobs:</b> two windows open at once can't wipe each other (an idle one refreshes itself; if both are mid-edit you get a warning), typing saves the moment the app closes, merging a backup keeps pins, scales and checklist ticks, jobs that can't be read are set aside instead of overwritten, and a restore that doesn't fit tells you and changes nothing.</td></tr>
-        <tr><th>Nov 26, 2026 · Plans: pipe runs and pins</th><td><b>New in the plan viewer:</b> Measure → <b>Pipe run</b>: tap the start, each turn and the end of a pipe, and the length adds up as you go, with a rounded-up footage for your take-off (Undo point and Clear). <b>📍 Pins</b>: tap a spot on a sheet and type a note ("stub-out 8 in left of center"); pins stay on the plan, save on the phone with the PDF, work with no signal and go in backups. Tap a pin to change or delete it (with Undo). <b>Fix:</b> the sheet no longer jumps down while you tap.</td></tr>
-        <tr><th>Nov 26, 2026 · Photos stop going blank</th><td><b>Fix:</b> after the app sat in the background, iPhone could drop the app's link to its photo storage, and every photo on a job went blank (adding one said "out of space"). The app now reconnects on its own and tries again. <b>Fix:</b> adding photos, proof cards and splashes used to leave drawing memory behind (about 24 MB per 12 photos), and past iPhone's limit new pictures and markup drew blank until the app was closed. That memory is now given back right away.</td></tr>
-        <tr><th>Nov 26, 2026 · Wrong answers fixed + 2 new cards</th><td><b>Fixes (from a full review):</b> feet boxes now read fractions as feet: <b>45 1/2</b> in the gas sizer is 45½ ft (it was read as inches and sized the line one size small), and the same in Slope &amp; fall, Pressure vs. height, Water in the pipe, Expansion and Ejector. The unit converter reads 1/2, 3 1/2 and 5'6 right. Saved take-offs go into Offset exact (1 23/32, not rounded). Slopes say when they're rounded ("about ¼, a bit under"). The DFU counter on the IRC counts a bar sink 1 and a floor drain 0. Saratoga Springs water is 8.3 gpg (city figure), not 5.6. <b>New:</b> Build → Water supply → <b>House fire sprinklers</b> (not required in Utah houses; the rules when one's there) and Learn → Glossary → <b>Jobsite Spanish</b> (draft). Recirculation now lists every hot pipe that needs R-3.</td></tr>
-        <tr><th>Nov 26, 2026 · Steadier screen</th><td><b>Mark up:</b> a finger just off the photo, or a quick double tap on a tool, no longer zooms the whole screen, and the screen isn't nudged as Mark up opens. <b>Bottom bar:</b> when iPhone draws the home-screen app short after the keyboard, the bar now changes size once instead of flipping back and forth, and the app re-measures the screen fewer times (less flicker). <b>New:</b> Settings → About → <b>Screen log</b>. After a flicker or a bar glitch, tap it and screenshot it so the fix can be aimed right.</td></tr>
-        <tr><th>Nov 26, 2026 · Phone numbers checked</th><td>Checked the Emergency numbers and the faucet and water heater tech lines against each agency's or maker's own site. Every number was right. <b>Fixed:</b> Hansgrohe is open Mon–Thu 7a–4p and closed Fridays (we had M–F 7a–3p). <b>Taken out</b> because no official source confirms them: the wage-claim office hours, Bradford White's "24/7", and InSinkErator's weekend hours. Rinnai's pro line is confirmed, but Rinnai posts no hours for it.</td></tr>
-        <tr><th>Nov 26, 2026 · IPC first</th><td><b>The book now starts on the 2021 IPC</b>, the code you study and work from. Already set to the IRC? Tap <b>2021 IPC</b> once in Settings → Code I work under. <b>Fix:</b> Inspect → Which code → IRC and IPC in Utah said Utah's IPC changes don't touch the IRC. Utah law says the opposite: they also apply to the matching IRC section on a house (Utah Code 15A-3-201(2), checked Nov 2026). <b>Still true:</b> state law puts houses under the 2021 IRC, so where the two books differ (like the 2" shower trap), the book still flags it.</td></tr>
-        <tr><th>Nov 26, 2026 · Cleanup &amp; polish</th><td><b>Fix:</b> Calc → Units → Tape fractions showed its 16ths rounded to ⅛" (1/16" read as 1/8"). It shows every 16th now. <b>Fix:</b> a saved take-off like 1 5/16" was rounded to the answer setting when you tapped it into Cut length, so the cut was off by up to 1/16". It goes in exact now. Flipping Scale a plan between paper and real no longer rounds the number in the box. <b>Clearer:</b> Branches &amp; stacks, Building drain &amp; sewer and Fixture supply size now say that a house goes by the IRC's own table, and point to the DFU counter or Build → Water supply. Build → Vents: "Vent sizing &amp; terminals" is now <b>Vent terminals</b> (sizing lives on Vent size; pins and notes follow). What's new shows the latest five; older changes fold away. <b>Under the hood:</b> unused code removed (a job-list row no longer sorts every note just to throw the result away), a labeled proof-photo button for screen readers, and a scan of every "Tab → Page → Card" pointer in the book (one fixed: Hydronics practice is in Flashcards).</td></tr>
-        <tr><th>Nov 26, 2026 · Which book, city rules, rooms, fresh pages</th><td><b>Two new cards in Inspect → Which code:</b> <b>IRC and IPC in Utah</b> (one plumbing book per building: houses, duplexes and townhouses up to 3 stories go by the IRC; everything else by the IPC; what that means on a house) and <b>State code vs. city rules</b> (one code statewide, cities can't make it stricter, what a city does run, the 3-business-day inspection rule, septic and fire code). Both cite the Utah Code and the ICC. The old "How the code books fit together" card in Learn moved into the first one, so it isn't said twice (pins follow it). <b>Rooms on a job:</b> tap a room to add it (Master bath, Half bath, Laundry, Kitchen…) and its fields come ready to fill, with an example in each box. A second Hall bath is numbered. ＋ chips add more fields, and Remove empty fields tidies up. Change the rooms and their fields in Jobs settings → <b>Room presets</b>. <b>Pages open fresh:</b> no more page memory. A tab opens on its first page at the top, folds you opened shut again when you leave, My jobs goes back to its list, and the app opens on your start page (Home unless you pick another). Everything you typed or saved stays. The ★ Pinned start choice now opens Pinned.</td></tr>
-        <tr><th>Nov 26, 2026 · One copy of everything, stage checklists</th><td><b>Stage checklists:</b> My jobs → <b>Stage checklists</b> (on the jobs list, or Jobs settings) has one list for each stage: Underground, Top-out (rough-in), Gas, Finish and Final. Every new job starts with the same lists. Change one there before you make the job, one line per item. Jobs you already have keep their lists and checks, and one odd job can still be changed with Edit on its checklist. <b>No more double copies:</b> Inspect → Cities → City inspections is now built from the same city list as Look up a city, so the two can't disagree (the old copy had Cedar Hills' old line; it books through Sunrise Engineering, 800-560-6151). It's folded under "Every city side by side" and now covers every checked town. Contacts → Call: Utilities &amp; state lines no longer repeats the numbers in Problem? First call. <b>My numbers</b> shows the people in My jobs who have a number, so you don't type a super twice. Calc → Plans → Scale a plan now points PDFs to the Measure tool. Build → Vents: the terminals card points to Vent size instead of repeating it. <b>Sturdier:</b> odd saved data (a number where a name goes, a broken checklist) is cleaned up on open.</td></tr>
-        <tr><th>Nov 26, 2026 · Faster to open, fewer taps</th><td><b>More:</b> each section now lists its pages, so one tap lands you right on Cities, Weather, Jobs, Glossary and the rest (the page you're on is filled in). Tap the section's name to go back to the page you were last on there. <b>Jobs:</b> a <b>Recent</b> row at the top of the list has the 4 jobs you opened or changed last, one tap each. <b>Opening the book</b> does less work before you can tap: the glossary sorts about 3× faster, drawing colours are read once instead of one at a time, and a few spots that made the phone measure the whole page at start-up now wait until it's on screen. In testing on a slowed-down phone, the app was ready to tap about a quarter sooner.</td></tr>
-        <tr><th>Nov 25, 2026 · Measure &amp; Find on plans</th><td><b>New in the plan viewer: 📏 Measure.</b> Set a sheet's scale once (tap both ends of a dimension printed on the sheet and type its length, or pick the printed scale like 1/4" = 1'-0"), then tap any two points for the length. Every measurement shows its ± for the zoom you're at (zoom in for closer); a tap on a phone screen is only so exact. Setting the scale from a dimension is the most reliable, and it works on shrunk copies; a printed scale is only right on a full-size sheet, and the app tells you the sheet's size so you can check. The scale is saved with the PDF (and in the photos &amp; files backup). <b>🔎 Find</b> searches the words in a plan set (WH, P-3, cleanout, hose bib), highlights every match, including sideways text, and steps through them sheet by sheet. Scanned plans have no words to search, and the app says so. Both checked against hand-worked answers: a 40' 0" line sets the scale, then a line 3" long on paper measures 12' 0".</td></tr>
-        <tr><th>Nov 25, 2026 · Smoother photos &amp; plans, polish</th><td><b>Plans:</b> the viewer now gives back the phone's drawing memory as it goes and when you close it. On iPhone, plans could otherwise go blank after opening several (Safari stops drawing past its limit). Pages near where you're looking draw first; when you scroll fast, ones you've passed no longer hold you up. Zoomed in, the sharp close-up covers a bit more than the screen, so small pans stay sharp without redrawing. Turning the phone while zoomed keeps everything lined up. <b>Fixed:</b> opening a file right after closing one could leave the viewer blank. <b>Markup:</b> drawing stays quick however many marks are on the photo; freehand lines are smooth curves and catch every movement of your finger or Apple Pencil; the frame-rate setting no longer slows drawing. <b>Photos</b> the phone can't read now say so instead of showing nothing. <b>On a computer:</b> drag with the mouse to move around a zoomed photo or sheet, and press + / − / 0 to zoom in, out, or back to fit. A big plan set counts its pages while it opens. <b>Fixed:</b> two rare cases where a missing location or switch time could read as 0 in the follow-daylight theme. Every calculator was checked with blank boxes: each says what to type instead of showing a made-up answer. <b>Fixed (weather):</b> when the forecast service left a day's value blank, the app could count it as 0°F, showing a false freezing badge on a job, an extra freezing night in Week ahead, or a false freeze warning on an inspection.</td></tr>
-        <tr><th>Nov 24, 2026 · Error &amp; jitter pass, frame rate</th><td><b>Checked the whole book for errors and jumpy screens</b>: every page on a phone and a computer screen, 2,087 typed entries (including junk like letters in number boxes), every fold, all 29 themes in light and dark with each font setting, the Jobs screens, the weather page while the forecast loads, and scrolling every page frame by frame. No errors turned up. <b>Fixed:</b> on a slow connection the text could jump when the fonts arrived late. The fonts now ship with the app, so they're there before the first screen draws, work offline from the very first launch, and the book no longer contacts Google at all. <b>New, just for fun:</b> Settings → Behavior → <i>Frame rate</i> (Auto, 60, 30 or 15) caps how often the book redraws its own moving parts (the 3D rough-in view, splashes, drawing plan PDFs), and <i>Show the frame counter</i> puts a live fps number in the corner. Scrolling and pinch-zoom stay at full speed. At 15, plan PDFs take longer to sharpen.</td></tr>
-        <tr><th>Nov 24, 2026 · Smoother zoom</th><td><b>Pinch-zoom on plans and photos is smooth now.</b> While your fingers are down the picture just slides and scales (no redrawing, so it keeps up with your fingers), then it sharpens a moment after you let go. Double-tap and Zoom in / Fit to screen glide instead of jumping. A quick swipe or flick can't set off a double-tap zoom by mistake anymore, and zooming out keeps the sheet centered.</td></tr>
-        <tr><th>Nov 24, 2026 · The app draws PDFs</th><td><b>Plan PDFs now open right inside the app on every phone, iPad and computer</b>: every page stacked, page count at the bottom, pinch or double-tap to zoom (up to 12×), one finger to move around. Zoomed in, the part on screen is drawn again, so plan lines and small print stay sharp at any zoom. It works with no signal and reads scanned sheets too. This replaces this morning's "Open in the iPhone's PDF viewer" button. The viewer is PDF.js from Mozilla; it's saved once (about 2 MB on the phone) and kept through app updates, so updates don't download it again. Credit in Terms.</td></tr>
-        <tr><th>Nov 24, 2026 · Files open right</th><td><b>Fixed: PDFs (like plan sets) opened blown up on iPhone and iPad</b>, showing only page 1 and blurry when zoomed. That's an Apple limit on showing a PDF inside an app page. Now on iPhone and iPad a PDF opens a card with one button, <i>Open in the iPhone's PDF viewer</i>: every page, pinch-zoom, sharp lines (pick Save to Files, Books or Markup). On a computer, PDFs still open right in the app. <b>Photos</b> full screen: pinch or double-tap to zoom, always in proportion and sharp; one finger moves around; <i>Fit to screen</i> puts it back. A PDF sent with <i>Save / send file</i> is now always marked as a PDF, so the phone offers its PDF apps.</td></tr>
-        <tr><th>Nov 23, 2026 · Proof, reports, weather, cleanup</th><td><b>Proof photo settings</b> (Jobs settings → Proof photos): pick every line printed on the photo, add your own line (permit #, company tag), put the stamp under the photo or on it, pick the size and look (dark, light, hi-vis), and see it live on a sample photo. Turn location off and the app never asks for it. Choose what the proof card shows. <b>Report settings</b> (a job's Report section, or Jobs settings): pick which parts go in the job report (or one tap: Everything, No notes or log, Proof photos only), proof photo size (Medium and Small make a file small enough to text), what's under each proof photo, a line of your own under the job name, and one proof photo per printed page. Anything left out is listed at the bottom of the report. <b>Weather:</b> <i>Inspections this week</i> shows each booked inspection with that job's town forecast for the day, with a heads-up for a freezing morning or a wet underground. <i>Week ahead</i> adds up the 7 days: rain and snow as water (to the hundredth), snow, freezing nights, warmest, windiest; each day in the 7-day list shows its total. Ground temperature now goes down to 21". <b>Fixed:</b> when the backup forecast (National Weather Service) was in use, Best day this week could come up blank. <b>Self-cleaning:</b> a photo deleted more than 31 days ago now always leaves the phone, even if its Recently deleted entry went some other way. Jobs settings → Backup shows what's on the phone, and photos that belong to no job, with a button to delete them (never on its own). <b>Jobs:</b> What's next says which note a repeated to-do came from; a long row of tags folds under <i>Tags</i>; Pin, icon, color and Delete moved to the end of Job details.</td></tr>
-        <tr><th>Nov 23, 2026 · Jobs polish</th><td><b>Hours are off</b> (your company tracks them): no Hours buttons on jobs, Home or the report. Turn them back on in Jobs settings → Hours; anything logged stays saved. <b>Marking a stage Done</b> with checklist boxes still open now lists them and asks: tick them all, or leave them open. <b>City picker</b> is A to Z in each county, Unincorporated last. <b>Job list:</b> rows under a subdivision don't repeat its name, the group buttons say Builder › and Subdivision › instead of Page ›, and the how-to line goes away once you've used Quick view. Shorter stage names in dropdowns, and "From your notes" is now "Facts from notes". The Jobs header no longer mentions hours. New screens (rooms, file viewer, markup) checked for readability in all 28 themes, light and dark.</td></tr>
-        <tr><th>Nov 23, 2026 · Jobs fixes</th><td><b>Fixed: files that wouldn't load.</b> "Open full screen" on a job photo or PDF used to hand the file to a new tab that iPhone couldn't load (you had to reload the app). Photos and PDFs now open inside the app, full screen, with Zoom for photos and a Close that always brings you back. Other files go straight to Open in another app. <b>Failed inspections</b> now sit at the top of What's next and Quick view until a re-inspect is booked, and marking that stage Done asks first. <b>Job report</b> now includes Bathrooms &amp; rooms.</td></tr>
-        <tr><th>Nov 22, 2026 · Bathrooms &amp; rooms on jobs</th><td><b>New on every job: Bathrooms &amp; rooms.</b> Add them once (Master bath, Basement half bath, Laundry, any name) and they stay the same through every stage. Each room keeps its own details (tub size and drain side, valve, toilet rough-in, lavs). <b>Link a room from any note</b> with [[Master bath]]: the room shows those notes sorted by stage, so you see the work done in that bathroom at Underground, Rough and Finish. "Label: value" lines in those notes (Valve: Moen M-Core) show on the room too. <b>📝 Note about this room</b> starts a note with the link already in it. Rename a room and its notes follow. Same floor plan? <b>Copy the rooms</b> from another job. Each stage also shows room chips with that stage's note count, and job search finds room details.</td></tr>
-        <tr><th>Nov 21, 2026 · Markup fixes</th><td><b>Mark up works better on iPhone:</b> the photo always fits the screen (a big photo could spill off the edges), and the buttons stay clear of the notch and home bar. A second finger no longer scribbles over the line you're drawing, and a long press no longer pops up the "Save image" menu. Every time you open it, it starts on Arrow, so a tap always draws something. Picking Text no longer throws the keyboard over your photo: tap the box when you're ready to type. Bigger photo area, with Save and Cancel side by side.</td></tr>
-        <tr><th>Nov 21, 2026 · Photo markup</th><td><b>New: ✏ Mark up</b> on any job photo. Draw arrows, circles, freehand lines and text labels (red, yellow, blue or white, with a dark edge so they show on drywall or dirt), with Undo. It saves as a <b>new photo</b> on the same job and stage, so the original, and a proof photo's stamp and fingerprint, stay exactly as they were.</td></tr>
-        <tr><th>Nov 21, 2026 · Checked against the 2021 IPC</th><td>Read the free 2021 IPC on ICC's site and compared it to the cited sections and tables, plus the Utah IPC amendments. <b>Fixed:</b> combination waste and vent serves floor drains, sinks, lavatories and drinking fountains only (we had standpipes on the list and a "no disposer" rule the code doesn't have). <b>Branches &amp; stacks:</b> the "into one branch interval" limit is now its own column, since it applies to every stack, not just tall ones. <b>Trap primers:</b> a lav or hand sink can prime an emergency floor drain, trench drain or floor sink in the same room, not any floor drain. <b>Water + sewer:</b> now says when a shared trench is allowed (Sch 40 sewer yes, SDR 35 no) and adds the sleeved crossing.</td></tr>
-        <tr><th>Nov 21, 2026 · Code pass</th><td><b>Offset calculator takes feet:</b> type the rise, roll, take-offs and space tape style, like 66 or 5' 6 1/2 (a plain number is still inches), and the ⅛ pad still adds fractions. The boxes now open the full keyboard, so tap 123 for numbers. <b>What's new is shorter:</b> updates before Nov 19 are folded into a few summary lines (the full list stays on GitHub). <b>Fixed:</b> tapping a link that jumps to a card (Which tool?, On this page, search results, 📖 links in your notes) could stop partway down the page instead of on the card, mostly on a computer, or right after the keyboard closed. Now it always lands on the card. <b>Time card:</b> a break as long as the whole shift now says so, instead of showing 0 hr.</td></tr>
-        <tr><th>Nov 21, 2026 · More how it works</th><td><b>New card:</b> Why a new house needs a flush (water that sits goes stale; EPA and Purdue research). <b>Added rows:</b> why a fixture can't be double trapped (Why traps need vents), whether low-flow toilets leave waste in the drain (How a toilet flushes), why heat makes scale (How tankless works), and what fights natural draft (How a gas burner stays lit). 3 new flashcards. Every fact lists its source.</td></tr>
-        <tr><th>Nov 21, 2026 · Two fun themes</th><td><b>Avocado '74</b> (1970s harvest gold and avocado green) and <b>Locate Paint</b> (the 811 marking colors: blue water, green sewer). Settings → Theme → Just for fun. Both pass the contrast check.</td></tr>
-        <tr><th>Nov 21, 2026 · Plumbing science</th><td><b>New card:</b> Why copper and brass wear out (Learn → How it works). <b>Added:</b> why a dry trap is a health problem (the 2003 Amoy Gardens outbreak), trap seals and pressure waves, the modern update to fixture units, and what each 811 paint color means (Jobsite → Electrical → Power lines). <b>Updated:</b> Legionella numbers follow CDC guidance. 4 new flashcards. Every fact lists its source.</td></tr>
-        <tr><th>Nov 21, 2026 · Better organized</th><td><b>Long pages are grouped by topic:</b> How it works (Drains &amp; vents, Water supply, Fixtures, Water heaters &amp; mech room, Gas, Code &amp; math), Study (Practice, Code books, Fact files), Water heaters (Install, Sizing, Service), Layout (Offsets, Measure &amp; lay out) and Math (Calculators, Rules &amp; formulas). Cards that go together sit together, each card shows its topic over its subtitle, and "On this page" lists the cards under topic headings. <b>Settings:</b> Sun or Night now sits right under the themes, and the calculator and study settings have their own group (Calcs). Nothing was renamed, so pins, card notes and saved settings stay put.</td></tr>
-        <tr><th>Nov 21, 2026 · Easier on the eyes</th><td><b>Two new themes built from the research on screen reading:</b> <b>Easy Eyes</b> (soft off-white page with white cards and soft-black text; at night a dark gray page, not black, with off-white text and a calm blue that color-blind eyes can still tell apart) and <b>Dawn</b> (warm cream and amber, warm brown-gray at night). <b>Themes are grouped</b> in Settings: On the jobsite, Easy on the eyes, Low light, Utah, Trade colors, Just for fun. <b>Hi-Vis at night</b> is now near-black and off-white instead of pure black and pure white, which blurs less for eyes with astigmatism (still over 16:1 contrast). <b>Fix:</b> the boxes on "Rules for every job" can be ticked now, and each job keeps its own ticks: ticking "No push fittings in walls" on Lot 14 doesn't tick it on every job. The job's activity log records each tick.</td></tr>
-        <tr><th>Nov 21, 2026 · New icon, find a setting</th><td><b>Simpler icon:</b> a black P-trap on hi-vis yellow, on the home screen and in the header. On iPhone and iPad the home-screen icon only changes if you remove the app and add it again from Safari, and removing it can erase what's saved in it. So back up first (Settings → Backup &amp; reset → Back up everything) and restore after, or just keep the old icon: everything inside updates either way. <b>Find a setting:</b> a search box at the top of Settings. Type "rounding", "backup" or "dark" and only the matching settings show.</td></tr>
-        <tr><th>Nov 21, 2026 · Night polish</th><td><b>Glossary:</b> added Deep seal trap, Fixture unit, Combination waste and vent and Waste receptor, and Air break now says where the pipe ends (below the flood rim, above the trap seal). <b>Checked:</b> every jump link and every "Tab → Page → Card" pointer in the book lands on a real card, and all the jobs, notes and backup tests pass.</td></tr>
-        <tr><th>Nov 21, 2026 · More How it works</th><td><b>Five new cards in Learn → How it works:</b> How trap primers work (including the 2021 IPC's new lav-fed primer), Air gap vs air break (indirect waste, IPC ch. 8), How a backwater valve works (the manhole-cover rule), How fixture units work (why you add units, not gallons), and How the code books fit together (model code, Utah's adoption and amendments, appendices, why section numbers move). Plus 6 flashcards on them. Each card lists its source and check date. <b>Checked against the Build cards:</b> the indirect-waste air gap is 2× the pipe's opening; the "never under 1 inch" rule is for faucet and fill-valve air gaps, and the new card says so.</td></tr>
-        <tr><th>Nov 21, 2026 · More 2021 IPC</th><td><b>New in How it works:</b> Ways to vent a trap: every 2021 IPC venting method side by side (individual, common, wet, waste stack, circuit, combination waste and vent, island, single stack, AAV). <b>New in Study:</b> Find it in the 2021 IPC (what each chapter covers), a Utah's IPC amendments fact file (20 rules from Utah Code 15A-3 Part 3, with the link), and 17 new 2021 IPC flashcards. <b>Fixed:</b> the 2021 IPC puts shower and tub valve rules in 412.3 and 412.5. The quick reference and a flashcard still had the 2018 numbers (424.3 and 424.5). The shower valve card now has the 2021 IPC rule too: the valve must be rated for the showerhead you install. <b>My jobs:</b> a job's sections (Notes, Checklist, Inspections, Hours, Punch list, Photos, People and the rest) now start folded every time you open the job, like the timeline's stages. Tap one to open it; it stays open while you're on that job. Leave the job, leave My jobs, or leave the app for over a minute, and they're folded again next time. Jumps still open the right one: 📝 Note, ☑ Checklist and a note in What's next.</td></tr>
-        <tr><th>Nov 20, 2026 · Full check</th><td><b>Water heater size uses DOE's current numbers:</b> 20 gal a shower (the old sheet said 10), 3 for hand dishes, 7 for a dishwasher, and the clothes washer split into top-load (25) and front-load (15). The starting example is DOE's own (3 showers, a shave, hand dishes = 65 gal), so expect bigger answers than before. <b>Answers follow your tape setting everywhere:</b> Offset, Feet-inch, Square it and the bore line now round once, to ⅛" (or what you picked), and a small real amount never shows as 0". The stud bore limit shows the exact number instead of rounding up (a 2×6 bearing wall is 2.2", not 2¼"). <b>Fixes:</b> PEX 1¼" inside size is 1.054" (Uponor), used in the supply-demand pipe check. Cards now say which code edition they come from (2021 IRC, 2021 IPC, 2024 IFGC, 2023 NEC), and the electrical card names the 2023 NEC Utah adopted 7/1/2026. Sources and checked dates added to pipe sizes, the softener sizer, the gas table and supply demand. Diagram labels no longer get cut off on small phones, the Compact / Full switch on a job's notes no longer runs off a small screen, and searching "bluestakes" finds the 811 cards.</td></tr>
-        <tr><th>Nov 19, 2026 · Smarter notes &amp; checklists</th><td><b>Tick things where you see them:</b> every to-do, question and heads-up in What's next has its own box, so you can check it off without opening the note. Heads-ups can be ticked now too: once it's handled it turns gray (<code>!✓</code>) and stops showing as open. <b>Move a to-do:</b> the <b>→</b> next to a to-do in What's next sends it to the punch list or that stage's checklist. The note's box gets ticked and says where it went, and <b>Undo</b> puts both back. <b>Keep notes sorted:</b> a <b>Show</b> box above the notes lists them newest first, by stage, by tag, or day logs only, and it remembers your pick. Tap <b>📌</b> on an open note to pin it at the top (gate code, the super's number). People, builder and subdivision pages get a <b>Still open</b> box with their open to-dos, questions and heads-ups. <b>Shorter lists:</b> checklists and the punch list show what's left first; checked items fold into <b>✓ N done</b> (tap to see them). While you're editing a checklist (✎ Edit list) you still see the whole list in your order.</td></tr>
-        <tr><th>Nov 19, 2026 · My jobs trim</th><td><b>Less doubled-up:</b> one way to log hours (the ⏱ box at the top of the job); each stage's Hours has a <b>⏱ Log hours on Top-out</b> button that opens that same box set to that stage, instead of a second form. The Timeline header no longer repeats the to-do and question counts (they're in the job's header and What's next). The whole-job report is just the 📄 Report button up top; Report &amp; activity log keeps the per-stage ones. The gate code shows once, up top. Behind the scenes: Job details is one form instead of two copies, and leftover code and styles from the old notes layout are gone (about 30 lines lighter).</td></tr>
-        <tr><th>Nov 19, 2026 · My jobs cleanup</th><td><b>One place for notes:</b> a job's notes are now one list right under What's next, newest on top, each tagged with its stage (no more hunting under "Notes on other stages"). A <b>Stage</b> box next to Add note picks where a new note goes; it follows the stage you tap in the Timeline. Long lists show the newest 6, with <b>Show all</b>. <b>From your notes</b> (PSI, serials, gate codes) sits right under the notes. The <b>Preview</b> only shows when you've used a mark. <b>What's next</b> (was "Where you left off") folds with one tap and stays that way; folded, it still shows the first thing. Tap any line in it to jump to the note, the stage or the punch list. Tapping an open box or question on the job list opens that exact note. <b>Tidier:</b> the stage now holds just status, checklist, inspections and hours, so the other stages sit right below it; "+ Add" folds show a + and plain folds a ▸ (the ? is only on "What is this?" help); Log hours starts folded (the ⏱ Hours button up top is faster); the Done/Archived row hides until you have done or archived jobs; one Jobs settings link instead of two; "✎ Edit · not done" is now <b>✎ Edit list</b>.</td></tr>
-        <tr><th>Nov 19, 2026: fact check</th><td><b>Checked against the Utah Code and a second source, then fixed:</b> roof vent height cards now all cite the same Utah rule (12" through the roof, Utah IPC 903.1.1) instead of two different section numbers. <b>Air on plastic DWV:</b> Utah also allows it on houses (it amends IRC P2503.5.1), at 6 psi max for 15 min max, only when water can't be used or would freeze. The Code quick reference and test table now say so, with the Utah Code sections. <b>Gas test:</b> labeled IRC G2417.4 / IFGC 406.4 (3 psi, 10 min minimum). Removed "many Utah cities want 5 psi for 15 min": only Herriman's sheet says that, so the tip now says to ask your inspector. <b>DOPL and cities:</b> license-renewal, no-school hours, frost lines (Orem, Spanish Fork) and design temps now show their source and check date. <b>Also checked:</b> Utah flow limits (lav 1.5, shower 2.0) and the failed 2022 toilet bill (SB 73); cleanouts (base of each stack is an IRC rule for houses, not the 2021 IPC); water hammer arresters (on houses Utah adds "If installed," to IRC P2903.5, so ask your inspector); seismic straps (Utah rewrote IRC P2801.8: upper and lower third); lav clearances (Utah: 12" center to side wall, 24" × 21" clear in front, now on the card instead of "ask"); water heater pan into a stack (Utah allows it only with the code official's OK: now said everywhere); fixture shutoffs study card reworded to match Utah's P2903.9.3 (tubs and showers excepted; a wall-mount valve counts); removed "Provo: keep the house under 75 psi" from three places (couldn't find it on any Provo page); 30" frost line for SLC, Lehi, Springville and Vineyard (now sourced on the city cards). Inspection phone numbers and emails rechecked against city sites for Saratoga Springs, Eagle Mountain, Lehi, Herriman, Riverton, Bluffdale, Orem and SLC: all still right. Enbridge gas-leak line and ThermWise water-heater rebates: still right.</td></tr>
-        <tr><th>Nov 15–18, 2026</th><td><b>My jobs grew up:</b> stages with checklists, inspections, hours, a punch list, photos and proof photos; dated notes with [[people]] links, #tags, @dates and to-do boxes; Quick view; job colors and icons; weather on jobs; <b>Back up everything</b> and <b>Recently deleted</b> (30 days). Home got Today and Coming up. <b>Themes:</b> Neon Sign, Glow Stick, Blacklight, Patina, Rubber Ducky, Chrome and more, and the Sun glare switch. <b>Break and stress tests</b> (300 jobs, 200 photos on one job, damaged backups, a full phone) and the fixes they turned up.</td></tr>
-        <tr><th>Nov 12–14, 2026</th><td><b>My jobs started</b> (Mine → Jobs): each job a timeline of stages, with people, builder and subdivision pages and your own checklists. <b>Look up a city</b> by typing any Utah city or town. A new home-screen icon and a rebuilt bottom bar. <b>Water treatment</b> cards (softeners, RO, filters, reionators, zeolite, what not to do). Weather in the header, Home shortcuts, Share the book, five more themes.</td></tr>
-        <tr><th>Nov 8–9, 2026</th><td>Smarter search, <b>On this page</b> lists on long pages, <b>Which tool?</b>, ID a part, Circuits, wire &amp; bonding, the "Not the code, and not ours" card, new drawings, four themes and Utah updates.</td></tr>
-        <tr><th>Oct 2026 – Nov 1</th><td>The first versions and the new name, Utah Plumbers Digital Handbook. Tape-style input in length boxes; Offset, Bore line, Hot water that lasts, Vent size, Water heater size and Expansion tank calculators; the fraction pad; Copy, Share and Tape under answers; the Test log; notes on cards and My shop; ☆ pins; service-call first checks, error codes and cutaway drawings; cities in Davis, Weber, Cache and Washington counties; flashcards and a practice test; and the first rounds of code fixes.</td></tr>
-        <tr><th>Every change</th><td>The full list of every update, line by line, is the change history on GitHub: <span class="sub">github.com/felleykam/Plumbing-Booklet/commits/main</span> (needs signal).</td></tr>
-      </tbody></table></div></details>
-      <p class="note">Built by Deklan Patrick Kelley. © 2026 Deklan Patrick Kelley. All rights reserved. The book's writing, layout, calculators and code are his; please don't copy them without asking. Wrong number or dead link? <button type="button" class="linkish" id="about-open">About &amp; contact</button></p>
-  </section>
   <section data-sec="how" data-topic="Drains &amp; vents" data-kw="why vent trap siphon double trap double trapped two traps air bound">
     <div class="sec-head"><h2>Why traps need vents</h2><small>The whole DWV idea</small></div>
     <figure class="cut"><svg viewBox="0 0 400 230" role="img" aria-label="Drain diagram: a trap and trap arm run to a vertical stack. Air comes down the vent from the roof while water goes down the drain, so the moving water does not suck the trap dry."><defs><marker id="ar-vt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--d-text)"/></marker></defs><path d="M270 0V230" fill="none" stroke="var(--d-pipe)" stroke-width="34" stroke-linejoin="round"/><path d="M270 0V230" fill="none" stroke="var(--d-bg)" stroke-width="24" stroke-linejoin="round"/><path d="M50 30V110A30 30 0 0 0 110 110V96H253" fill="none" stroke="var(--d-pipe)" stroke-width="34" stroke-linejoin="round"/><path d="M50 30V110A30 30 0 0 0 110 110V96H270" fill="none" stroke="var(--d-bg)" stroke-width="24" stroke-linejoin="round"/><path d="M50 104V110A30 30 0 0 0 110 110V104" fill="none" stroke="var(--d-cut)" stroke-width="24" stroke-linejoin="round"/>
@@ -5857,7 +5870,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
         <tr><th>In the house</th><td>Main shutoff, then the PRV and expansion tank if there is one, then a branch to the water heater and the rest to the fixtures. Learn where the shutoff is on day one of a job.</td></tr>
         <tr><th>The way out</th><td>Fixture → trap → branch → stack → <b>building drain</b> (inside, out to about 30 inches past the foundation) → <b>building sewer</b> → the city sewer main. Who owns the lateral out to the main depends on the city. Cleanouts give access along the way.</td></tr>
         <tr><th>Septic</th><td>No city sewer: a tank holds the water long enough for solids to sink (sludge) and grease to float (scum). The clearer middle flows to a drain field, where the soil finishes the job. Bacteria do the work, so no grease, wipes or dumping chemicals. Utah systems are permitted by the local health department.</td></tr>
-        <tr><th><span class="badge why">WHY</span>Digging</th><td>Call 811 before you dig for a sewer or service line. Numbers: <b>Contacts → Call</b>.</td></tr>
+        <tr><th><span class="badge why">WHY</span>Digging</th><td>Call 811 before you dig for a sewer or service line. Numbers: <b>Call → Emergency</b>.</td></tr>
       </tbody></table></div>
     <details class="more fold"><summary>Before the main and after the sewer: where Utah water comes from and goes</summary>
     <div class="x"><table class="t">
@@ -6484,7 +6497,7 @@ td.shop-cell{background:color-mix(in srgb,var(--hv) 16%,var(--sheet))}
   </section>
   <section data-sec="words" data-kw="spanish español espanol phrases jobsite crew translate how do you say words tools fittings helper">
     <div class="sec-head"><h2>Jobsite Spanish</h2><small>Draft · everyday tú form</small></div>
-    <p class="note lang-warn">Spanish draft: have someone fluent check it before you lean on it. Emergency lines in Spanish: <b>Contacts → Call</b> (tap Español).</p>
+    <p class="note lang-warn">Spanish draft: have someone fluent check it before you lean on it. Emergency lines in Spanish: <b>Call → Emergency</b> (tap Español).</p>
     <div class="x"><table class="t">
       <thead><tr><th>Say it</th><th>En español</th></tr></thead>
       <tbody>
@@ -7053,7 +7066,7 @@ const GLOSS = [
   ["Stub-out","tools","Capped pipe left out of the wall or floor for a fixture."],
   ["Take-off","tools","Fitting center to where the pipe bottoms out. Subtract it to get cut length."],
   ["Tinning flux","tools","Flux with powdered solder that helps coat the joint."],
-  ["Top-out","tools","Above-ground rough-in of DWV and supply."],
+  ["Top-out","tools","Another name for rough-in: the above-ground DWV and supply, before walls close."],
   ["Travel","tools","Center-to-center length of the angled piece in an offset."],
   ["True offset","tools","Straight-line distance between two offset pipe centerlines: √(rise² + roll²)."],
 
@@ -7351,26 +7364,31 @@ bindPn();
 /* ---------- 4 navigation, search, theme ---------- */
 const GROUPS = {
   home:    [["home","Home"]],
-  calc:    [["layout","Layout"],["grade","Grade"],["sizing","Sizing"],["water","Flow"],["plans","Plans"],["units","Units"],["math","Math"]],
+  calc:    [["layout","Layout"],["grade","Grade"],["sizing","Sizing"],["water","Flow"],["plans","Plans"],["units","Units"],["math","Math"],["tape","Tape"]],
   rough:   [["framing","Framing"],["drains","Drains"],["vents","Vents"],["supply","Water supply"],["fixtures","Fixtures"],["gas","Gas"],["materials","Materials"]],
   mech:    [["mechfix","Troubleshoot"],["codes","Error codes"],["mechmap","Room map"],["heaters","Water heaters"],["treat","Treatment"],["hotwater","Hot water"]],
   trim:    [["trim","Valves & trim"],["idhow","ID a part"],["threads","Threads & sizes"]],
   inspect: [["phases","Tests"],["code","Which code"],["utah","Cities"]],
-  contacts:[["emergency","Call"],["techlines","Tech lines"],["houses","Supply houses"]],
+  contacts:[["emergency","Emergency"],["techlines","Tech lines"],["houses","Supply houses"]],
   site:    [["wxnow","Weather"],["safety","Safety"],["power","Electrical"]],
   learn:   [["start","Start here"],["how","How it works"],["study","Study"],["words","Glossary"],["tools","Tools"],["career","License"]],
-  mine:    [["jobs","Jobs"],["cam","Proof camera"],["pins","Starred"],["notes","Card notes"],["tape","Tape"],["shop","My shop"]]
+  jobs:    [["jobs","Jobs"],["cam","Proof camera"]],
+  mine:    [["pins","Starred"],["notes","Card notes"],["shop","My shop"]]
 };
-const GNAME = {home:"Home",calc:"Calc",rough:"Build",mech:"Service",trim:"Trim",inspect:"Inspect",contacts:"Contacts",site:"Jobsite",learn:"Learn",mine:"Mine"};
-let MORE_G = ["inspect","contacts","site","learn","mine"];   /* phones: these live behind More (Settings → Tabs can change it) */
+const GNAME = {home:"Home",calc:"Calc",rough:"Build",mech:"Service",trim:"Trim",inspect:"Inspect",contacts:"Call",site:"Jobsite",learn:"Learn",jobs:"Jobs",mine:"Saved"};
+/* the bottom bar: five doors. Book holds the reference chapters; the others are one page group each. */
+const DOORS = {home:["home"], calc:["calc"], book:["rough","mech","trim","inspect","site","learn","mine"], jobs:["jobs"], call:["contacts"]};
+const doorOf = g => Object.keys(DOORS).find(d => DOORS[d].includes(g)) || "home";
 const BOOK_URL = "https://felleykam.github.io/Plumbing-Booklet/";   /* card links point at the installable copy */
 const groupOf = sec => Object.keys(GROUPS).find(g => GROUPS[g].some(([s]) => s === sec));
+/* a page's real group: old links and saved places can name a page under the group it used to be in (#mine/jobs) */
+const fixG = (g, s) => (s && GROUPS[g] && GROUPS[g].some(([k]) => k === s)) ? g : (s && groupOf(s)) || (GROUPS[g] ? g : "home");
 const SECTIONS = [...document.querySelectorAll(".book > section[data-sec]")];
 const book = document.querySelector(".book");
 /* long pages (6 or more cards) get an "On this page" list on top: tap a name to drop to that card. It starts folded; opened once, it stays open. */
 book.insertAdjacentHTML("afterbegin", `<nav class="otp" id="otp" aria-label="On this page" hidden></nav>`);
 function otpDraw(searching){
-  const el = $("otp"), vis = searching || nav.group === "mine" || nav.group === "home" ? [] : SECTIONS.filter(x => !x.hidden);
+  const el = $("otp"), vis = searching || nav.group === "mine" || nav.group === "home" || nav.group === "jobs" ? [] : SECTIONS.filter(x => !x.hidden);
   if (vis.length < 6){ el.hidden = true; el.dataset.k = ""; return; }
   const k = nav.group + "/" + nav.sub + "/" + vis.length; el.hidden = false; if (el.dataset.k === k) return; el.dataset.k = k;
   const btn = x => `<button type="button" data-otp="${SECTIONS.indexOf(x)}">${esc(x.querySelector("h2").textContent)}</button>`;
@@ -7392,40 +7410,28 @@ const PREFS = Object.assign({start:"home", light:"phone", tip:true, chip:matchMe
 PREFS.hc = PREFS.skin === "contrast";
 if (!PREFS.tabs || typeof PREFS.tabs !== "object" || Array.isArray(PREFS.tabs)) PREFS.tabs = {};
 const savePrefs = () => store.set("jpb-prefs", PREFS);
-/* Frame rate (Settings → Behavior, just for fun): every animation the book draws itself asks the browser for its next frame
-   (requestAnimationFrame). With a cap set, those requests are held and answered at most 60, 30 or 15 times a second. CSS
-   motion, scrolling and pinch-zoom are the phone's own and aren't touched. The counter shows the frames actually drawn. */
-const FPS = (() => { const raw = window.requestAnimationFrame.bind(window), rawX = window.cancelAnimationFrame.bind(window);
-  let cap = 0, q = new Map(), n = 0, h = 0, last = 0;
-  const tick = t => { h = 0; if (!q.size) return;
-    if (t - last < 1000 / cap - 2){ h = raw(tick); return; }   /* too soon for the cap: wait for the next screen refresh (2 ms of slack for timer jitter) */
-    last = t; const run = [...q.values()]; q.clear(); run.forEach(cb => { try { cb(t); } catch(e){ setTimeout(() => { throw e; }); } }); };   /* a broken animation still reaches the crash catcher */
-  window.requestAnimationFrame = cb => { if (!cap) return raw(cb); const id = --n; q.set(id, cb); if (!h) h = raw(tick); return id; };
-  window.cancelAnimationFrame = id => { if (id < 0) q.delete(id); else rawX(id); };
-  let meter = null, mOn = false, mFrames = 0, mT = 0;
-  const mTick = t => { if (!mOn) return; mFrames++; if (!mT) mT = t;
-    if (t - mT >= 500){ meter.textContent = Math.round(mFrames * 1000 / (t - mT)) + " fps" + (cap ? " · cap " + cap : ""); mFrames = 0; mT = t; }
-    requestAnimationFrame(mTick); };
-  return {set(c, show){ c = [60, 30, 15].includes(+c) ? +c : 0;
-      if (c !== cap){ cap = c; last = 0; if (!cap && q.size){ const run = [...q.values()]; q.clear(); if (h){ rawX(h); h = 0; } run.forEach(cb => raw(cb)); } }   /* Auto again: hand anything waiting straight to the browser */
-      if (show && !mOn){ if (!meter){ meter = document.createElement("div"); meter.id = "fps-meter"; meter.setAttribute("aria-hidden", "true"); document.body.appendChild(meter); }
-        meter.hidden = false; meter.textContent = "… fps"; mOn = true; mFrames = 0; mT = 0; requestAnimationFrame(mTick); }
-      else if (!show && mOn){ mOn = false; meter.hidden = true; } },
-    get cap(){ return cap; }, raw}; })();   /* raw: the uncapped frame, for drawing that follows your finger (markup) */
 { const s = store.get("jpb-nav", null);
   if (PREFS.start === "last" || !GROUPS[PREFS.start]) PREFS.start = "home";   /* "Where I left off" is gone: page memory is off */
-  if (GROUPS[PREFS.start]) nav = {group: PREFS.start, sub: PREFS.start === "mine" ? "pins" : GROUPS[PREFS.start][0][0]};   /* the "★ Starred" choice opens Starred, not Jobs */
+  if (GROUPS[PREFS.start]) nav = {group: PREFS.start, sub: GROUPS[PREFS.start][0][0]};
   else if (s && GROUPS[s.group] && GROUPS[s.group].some(([k]) => k === s.sub)) nav = s; }
 /* no page memory: a tab always opens on its first page, at the top (Back still steps back through where you went) */
 const lastSub = g => GROUPS[g][0][0];
-const saveNav = () => {};
+const saveNav = () => { if (doorOf(nav.group) === "book") store.set("jpb-book", {g: nav.group, s: nav.sub}); };
+/* Book opens where you last were in it, so a chapter you use every day is still one tap away */
+function bookLast(){
+  const b = store.get("jpb-book", null) || {}, g = fixG(b.g, b.s);
+  if (doorOf(g) === "book" && tabMode(g) !== "off" && GROUPS[g].some(([k]) => k === b.s)) return {g, s: b.s};
+  const first = DOORS.book.find(x => tabMode(x) !== "off") || "mine"; return {g: first, s: GROUPS[first][0][0]};
+}
 const subRow = document.querySelector(".subtabs"), tools = document.querySelector(".tools");
 function drawSubs(){
-  const list = GROUPS[nav.group];
+  const list = GROUPS[nav.group], inBook = doorOf(nav.group) === "book";
   subRow.dataset.g = nav.group;
-  if (list.length < 2){ subRow.hidden = true; subRow.innerHTML = ""; return; }
+  if (list.length < 2 && !inBook){ subRow.hidden = true; subRow.innerHTML = ""; return; }
   subRow.hidden = false;
-  subRow.innerHTML = list.map(([k,t]) => `<button type="button" data-sub="${k}" aria-pressed="${k === nav.sub}">${esc(t)}</button>`).join("");
+  /* in the Book, the row starts with the chapter you're in: tap it for the contents */
+  subRow.innerHTML = (inBook ? `<button type="button" class="ch-pick" data-contents aria-haspopup="dialog" aria-label="Chapter: ${GNAME[nav.group]}. Open the contents">${GNAME[nav.group]} <span aria-hidden="true">▾</span></button>` : "")
+    + list.map(([k,t]) => `<button type="button" data-sub="${k}" aria-pressed="${k === nav.sub}">${esc(t)}</button>`).join("");
 }
 
 /* search: every word must match (at the start of a word), "2x6" = "2×6", "1/2" = "½", plurals fold. Heading hits list first. */
@@ -7448,14 +7454,11 @@ const buildIdx = () => IDX = SECTIONS.map(sec => ({
   labels: norm([...sec.querySelectorAll("summary, th, .card-h, tbody td:first-child b")].filter(el => !el.closest(SKIP)).map(words).join(" ")),   /* row and fold-out names: "No hot water", "Cleanouts" */
   rows: [...sec.querySelectorAll("tbody tr, .tick li")].filter(r => !r.closest(SKIP)).map(r => [r, norm(r.dataset.search || words(r))])
 }));
-/* what the current tab shows. Mine → Pinned shows pinned cards from anywhere in the book. */
+/* what the current tab shows. Saved → Starred shows pinned cards from anywhere in the book. */
 function inView(sec){
   if (nav.group === "mine"){
     if (nav.sub === "notes") return sec.dataset.note === "1" || sec.id === "notes-help";
     if (nav.sub === "shop") return sec.dataset.shop === "1" || sec.id === "shop-help";
-    if (nav.sub === "tape") return sec.dataset.sec === "tape";
-    if (nav.sub === "jobs") return sec.dataset.sec === "jobs";
-    if (nav.sub === "cam") return sec.dataset.sec === "cam";
     return sec.dataset.pin === "1" || sec.dataset.sec === "pins";
   }
   return sec.dataset.g === nav.group && nav.sub === sec.dataset.sec;
@@ -7477,7 +7480,7 @@ function pageLeave(k){ const [g, sub] = k.split("/");
 function apply(){
   const raw = $("q").value.trim().replace(/\b([a-z])-(\d)/gi, "$1$2"), term = sFix && sFix.from === raw ? sFix.to : raw;   /* E-003 → E003 */
   if (!term){ const pk = nav.group + "/" + nav.sub; if (pageKey && pageKey !== pk) pageLeave(pageKey); pageKey = pk; }
-  press("nav.tabs", b => !term && (b.dataset.group === nav.group || (b.id === "more-btn" && MORE_G.includes(nav.group))));
+  press("nav.tabs", b => !term && b.dataset.door === doorOf(nav.group));
   document.body.classList.toggle("mixed", nav.group === "mine");
   press(subRow, b => b.dataset.sub === nav.sub);
   const toks = norm(term).trim().split(" ").filter(Boolean).filter((t, i, a) => !STOP.has(t) || a.every(x => STOP.has(x))).map(stem);
@@ -7598,7 +7601,7 @@ function alts(t){
 /* recent places and searches, for Home */
 const RECENT = {places: (a => Array.isArray(a) ? a.filter(x => typeof x === "string") : [])(store.get("jpb-recent", [])), qs: (a => Array.isArray(a) ? a.filter(x => typeof x === "string") : [])(store.get("jpb-recent-q", [])), cards: (a => Array.isArray(a) ? a.filter(x => typeof x === "string") : [])(store.get("jpb-recent-c", []))};   /* one odd saved item can't break Home */
 function cardRemember(sec){
-  const p = sec.dataset.pid; if (!p || sec.dataset.g === "home" || sec.dataset.g === "mine") return;
+  const p = sec.dataset.pid; if (!p || sec.dataset.g === "home" || sec.dataset.g === "mine" || sec.dataset.g === "jobs") return;
   RECENT.cards = [p, ...RECENT.cards.filter(x => x !== p)].slice(0, 6); store.set("jpb-recent-c", RECENT.cards);
   if (window.homeDraw) homeDraw();
 }
@@ -7621,15 +7624,33 @@ function histPush(extra, slug, y){   /* y: where the old view was scrolled befor
   histMark(y);
   try { history.pushState(Object.assign({g: nav.group, s: nav.sub, q: $("q").value}, extra || {}), "", navHash(slug)); } catch(e){ histOk = false; }
 }
+const pageIn = () => { if (document.documentElement.dataset.fx === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches || !book.animate) return;
+  try { book.animate([{opacity: .35, transform: "translateY(6px)"}, {opacity: 1, transform: "none"}], {duration: 160, easing: "ease-out"}); } catch(e){} };
+/* the page row keeps the page you're on in view (Water supply sits past the edge on a phone) */
+const subShow = () => { const b = subRow.querySelector('[aria-pressed="true"]'); if (!b || subRow.hidden) return;
+  const l = b.offsetLeft - subRow.offsetLeft, r = l + b.offsetWidth;
+  const ch = subRow.querySelector(".ch-pick"), pad = ch ? ch.offsetWidth + 14 : 8;
+  if (l < subRow.scrollLeft + pad || r > subRow.scrollLeft + subRow.clientWidth - 24) subRow.scrollLeft = Math.max(0, l - pad - 32); };
 function go(group, sub){
-  const y = scrY();
+  group = fixG(group, sub); if (sub && !GROUPS[group].some(([k]) => k === sub)) sub = "";
+  const y = scrY(), was = nav.group + "/" + nav.sub;
   nav = {group, sub: sub || (nav.group === group ? nav.sub : lastSub(group))};
   $("q").value = ""; saveNav(); drawSubs(); apply(); scrTo({top:0}); placeRemember(); histPush(null, "", y);
+  subShow(); if (was !== nav.group + "/" + nav.sub) pageIn();
 }
-document.querySelectorAll("nav.tabs button[data-group]").forEach(b => b.addEventListener("click", () => go(b.dataset.group)));
+/* a door: opens its first page (Book: where you left it). Tapping the door you're on goes to the top, like a phone app;
+   at the top already, it goes back to the door's first page (Book: opens the contents). */
+function doorGo(d){
+  const here = !$("q").value.trim() && doorOf(nav.group) === d;
+  if (here && scrY() > 4){ scrTo({top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); return; }
+  if (d === "book"){ if (here) contentsOpen(); else { const b = bookLast(); go(b.g, b.s); } return; }
+  const g = DOORS[d][0]; go(g, GROUPS[g][0][0]);
+}
+document.querySelectorAll("nav.tabs button[data-door]").forEach(b => b.addEventListener("click", () => doorGo(b.dataset.door)));
 subRow.addEventListener("click", e => {
+  if (e.target.closest("[data-contents]")){ contentsOpen(); return; }
   const b = e.target.closest("button[data-sub]"); if (!b) return;
-  const y = scrY(); nav.sub = b.dataset.sub; $("q").value = ""; saveNav(); apply(); scrTo({top:0}); placeRemember(); histPush(null, "", y);
+  const y = scrY(), was = nav.sub; nav.sub = b.dataset.sub; $("q").value = ""; saveNav(); apply(); scrTo({top:0}); placeRemember(); histPush(null, "", y); if (was !== nav.sub) pageIn();
 });
 $("res-bar").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
@@ -7730,11 +7751,11 @@ $("q").addEventListener("input", () => {
   if (mq.addEventListener) mq.addEventListener("change", queue);
   queue();   /* next frame: running it mid-startup forced a layout of the whole book */
 }
-/* Settings → Tabs: each tab sits on the phone's bottom bar, under More, or off. Home and More always stay on the bar
-   (More holds Settings), so at most 4 more fit at 375 px. Off tabs leave the bar, More, search and Which tool?, but a
-   link inside the book still opens them. */
-const TAB_DEF = {calc:"bar", rough:"bar", mech:"bar", trim:"bar", inspect:"more", contacts:"more", site:"more", learn:"more", mine:"more"};
-const tabMode = g => TAB_DEF[g] ? (["bar","more","off"].includes(PREFS.tabs[g]) ? PREFS.tabs[g] : TAB_DEF[g]) : "bar";
+/* Settings → Book chapters: a chapter you never use can be turned off. It leaves the contents, search and Which tool?,
+   but a link inside the book still opens it. The five doors on the bar never change. (Saved PREFS.tabs from the old
+   bar/More/off setting: "bar" and "more" both mean shown.) */
+const TAB_DEF = {rough:"bar", mech:"bar", trim:"bar", inspect:"bar", site:"bar", learn:"bar"};
+const tabMode = g => TAB_DEF[g] && PREFS.tabs[g] === "off" ? "off" : "bar";
 /* More: each section gets its pages as chips, built from GROUPS so they never drift. Tap the name for its first page,
    or a chip to land straight on that page (one tap fewer than opening the section and then its sub-tab). */
 document.querySelectorAll("#more-list > button[data-group]").forEach(b => {
@@ -7745,22 +7766,18 @@ document.querySelectorAll("#more-list > button[data-group]").forEach(b => {
   if (GROUPS[g].length > 1) w.insertAdjacentHTML("beforeend", `<div class="more-subs" role="group" aria-label="${GNAME[g]} pages">${GROUPS[g].map(([s, t]) => `<button type="button" data-group="${g}" data-sub="${s}">${esc(t)}</button>`).join("")}</div>`);
 });
 function tabsApply(){
-  const order = Object.keys(TAB_DEF);
-  MORE_G = order.filter(g => tabMode(g) === "more");
-  document.querySelectorAll("nav.tabs button[data-group]").forEach(b => { const g = b.dataset.group; if (!TAB_DEF[g]) return; const m = tabMode(g); b.classList.toggle("wide-tab", m !== "bar"); b.hidden = m === "off"; });
-  document.querySelectorAll("#more-list .more-item").forEach(b => { b.hidden = tabMode(b.dataset.group) !== "more"; });
+  document.querySelectorAll("#more-list .more-item").forEach(b => { b.hidden = tabMode(b.dataset.group) === "off"; });
   document.querySelectorAll("[data-go]").forEach(b => { const off = tabMode(b.dataset.go.split("|")[0]) === "off"; if (off){ b.hidden = true; b.dataset.tabOff = "1"; } else if (b.dataset.tabOff){ b.hidden = false; delete b.dataset.tabOff; } });
-  document.documentElement.style.setProperty("--bar-n", 2 + order.filter(g => tabMode(g) === "bar").length);
   if (tabMode(nav.group) === "off") nav = {group: "home", sub: "home"};
 }
 function tabsDraw(){
-  $("tab-rows").innerHTML = Object.keys(TAB_DEF).map(g => `<div class="row"><b>${GNAME[g]}</b><div class="seg" data-tab="${g}" role="group" aria-label="${GNAME[g]} tab">${[["bar","Bar"],["more","More"],["off","Off"]].map(([v, t]) => `<button type="button" data-m="${v}" aria-pressed="${tabMode(g) === v}">${t}</button>`).join("")}</div></div>`).join("");
+  $("tab-rows").innerHTML = Object.keys(TAB_DEF).map(g => `<div class="row"><b>${GNAME[g]}</b><div class="seg" data-tab="${g}" role="group" aria-label="${GNAME[g]} tab">${[["bar","Show"],["off","Off"]].map(([v, t]) => `<button type="button" data-m="${v}" aria-pressed="${tabMode(g) === v}">${t}</button>`).join("")}</div></div>`).join("");
 }
 tabsApply();
 drawSubs();
 apply();  /* early, so tabs work even if a calculator below hits an error */
 
-/* pins: a star on each card's header puts it in Mine → Pinned. Keyed by the card's heading. */
+/* pins: a star on each card's header puts it in Saved → Starred. Keyed by the card's heading. */
 const slug = s => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 /* cards that moved page or merged: old id → new id, so pins, notes and shop edits keep working (and old card links still open) */
 const PID_MOVED = {"vents:vent-sizing-and-terminals": "vents:vent-terminals", "how:how-the-code-books-fit-together": "code:irc-and-ipc-in-utah", "facts:drains-vents-and-cleanouts": "study:drains-vents-and-cleanouts", "facts:tests-and-inspections": "study:tests-and-inspections", "facts:utah-s-irc-amendments": "study:utah-s-irc-amendments", "facts:backflow-and-cross-connection": "study:backflow-and-cross-connection", "facts:gas-piping-and-venting": "study:gas-piping-and-venting", "facts:water-heaters": "study:water-heaters", "facts:mech-room": "study:mech-room", "facts:fixture-and-trim-installs": "study:fixture-and-trim-installs", "facts:pipe-fittings-and-joints": "study:pipe-fittings-and-joints", "facts:safety-facts": "study:safety-facts", "facts:utah-water-rules-and-more": "study:utah-water-rules-and-more", "exam:practice-test": "study:practice-test", "emergency:my-city": "utah:look-up-a-city", "heaters:electrical-for-plumbers": "power:circuits-wire-and-bonding", "power:electrical-for-plumbers": "power:circuits-wire-and-bonding",
@@ -7778,7 +7795,7 @@ SECTIONS.forEach(sec => {
   if (["pins","notes","tape","shop"].includes(sec.dataset.sec) || sec.id === "home-card") return;
   const id = sec.dataset.sec + ":" + slug(sec.querySelector("h2").textContent), head = sec.querySelector(".sec-head"), t = esc(sec.querySelector("h2").textContent);
   sec.dataset.pid = id; if (PINS.has(id)) sec.dataset.pin = "1";
-  head.insertAdjacentHTML("beforeend", `<button type="button" class="pin" aria-pressed="${PINS.has(id)}" aria-label="Star ${t} (saves it to Mine → Starred)">${PINS.has(id) ? "★" : "☆"}</button><button type="button" class="cmenu" aria-haspopup="menu" aria-label="${t}: link, share, print">⋯</button>`);
+  head.insertAdjacentHTML("beforeend", `<button type="button" class="pin" aria-pressed="${PINS.has(id)}" aria-label="Star ${t} (saves it to Starred)">${PINS.has(id) ? "★" : "☆"}</button><button type="button" class="cmenu" aria-haspopup="menu" aria-label="${t}: link, share, print">⋯</button>`);
 });
 SECTIONS.forEach(sec => { if (sec.dataset.pid) sec.querySelector(".sec-head").insertAdjacentHTML("beforeend", `<button type="button" class="where-go" aria-label="Open ${esc(sec.dataset.where)}">${esc(sec.dataset.where)} ›</button>`); });
 document.addEventListener("click", e => { const b = e.target.closest(".where-go"); if (b) jumpToSec(b.closest("section")); });
@@ -7789,7 +7806,7 @@ document.addEventListener("click", e => {
   sec.dataset.pin = on ? "1" : ""; b.textContent = on ? "★" : "☆"; b.setAttribute("aria-pressed", String(on));
   pinNote(); if (nav.group === "mine") apply(); if (window.homeDraw) homeDraw();
   say(on ? "Starred: saved to Mine" : "Unstarred");
-  if (typeof toast === "function") toast(on ? "Starred. Find it under <b>Mine → ★ Starred</b>." : "Unstarred.", 1800);
+  if (typeof toast === "function") toast(on ? "Starred. It's on Home, and in Book → Saved." : "Unstarred.", 1800);
 });
 pinNote();
 
@@ -7871,7 +7888,7 @@ const clock = t => new Date(t).toLocaleTimeString([], {hour:"numeric", minute:"2
 const phoneDark = matchMedia("(prefers-color-scheme: dark)");
 function themeNow(){   /* sets the look; true if it changed */
   if (themeHold && !(themeHold.until > Date.now())){ themeHold = null; store.set("jpb-theme", null); }
-  const want = PREFS.skin === "night" ? "dark" : themeHold ? themeHold.look : PREFS.light === "daylight" ? (daylight().day ? "light" : "dark") : (phoneDark.matches ? "dark" : "light");
+  const want = PREFS.skin === "night" || PREFS.skin === "oled" ? "dark" : themeHold ? themeHold.look : PREFS.light === "daylight" ? (daylight().day ? "light" : "dark") : (phoneDark.matches ? "dark" : "light");
   if (document.documentElement.dataset.theme === want) return false;
   document.documentElement.dataset.theme = want; return true;
 }
@@ -7884,7 +7901,7 @@ function themeLabel(){
   $("theme-lbl").textContent = name; $("theme-btn").title = tip; $("theme-btn").setAttribute("aria-label", "Color mode: " + tip);
 }
 $("theme-btn").addEventListener("click", () => {
-  if (PREFS.skin === "night"){ toast("Night shift theme stays dark. Switch themes in <b>Settings</b>.", 2600); return; }
+  if (PREFS.skin === "night" || PREFS.skin === "oled"){ toast((PREFS.skin === "oled" ? "Battery Saver" : "Night shift") + " stays dark. Switch themes in <b>Settings</b>.", 2600); return; }
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark", d = daylight();
   if (themeHold && themeHold.until >= 8.64e15 - 1) themeHold = {look: next, until: 8.64e15};   /* pinned in Settings: stay pinned, just flip */
   else if (PREFS.light === "daylight") themeHold = next === (d.day ? "light" : "dark") ? null : {look: next, until: d.next != null && isFinite(d.next) ? d.next : Date.now() + 12*3600e3};
@@ -7904,7 +7921,6 @@ function prefApply(){
   ROOT.dataset.stars = PREFS.stars ? "on" : "off";
   ROOT.dataset.fx = PREFS.fx ? "on" : "off";
   ROOT.dataset.gloves = PREFS.gloves ? "on" : "off";
-  FPS.set(PREFS.fps, !!PREFS.fpsShow);
   $("tip").classList.toggle("pref-off", !PREFS.tip);
   $("code-jump").hidden = !PREFS.chip;
   /* status-bar colour: read after the next paint, so opening the app doesn't wait on a style pass */
@@ -7919,10 +7935,10 @@ async function wakeSet(){
 }
 document.addEventListener("visibilitychange", wakeSet);
 function lookDraw(){
-  const mode = themeHold && themeHold.until >= PIN - 1 ? themeHold.look : (PREFS.light || "phone"), night = PREFS.skin === "night";
+  const mode = themeHold && themeHold.until >= PIN - 1 ? themeHold.look : (PREFS.light || "phone"), night = PREFS.skin === "night" || PREFS.skin === "oled";
   $("look-light").querySelectorAll("button").forEach(b => { b.setAttribute("aria-pressed", String(!night && b.dataset.l === mode)); b.disabled = night; });
   const d = daylight();
-  $("look-light-note").textContent = night ? "Night shift is always dark. Pick another theme to use Sun." : mode === "phone" ? "Follows your phone's dark-mode setting. The sun/moon button flips it for a while." : mode === "daylight" ? `Follows daylight where you are${d.next != null && isFinite(d.next) ? `: switches at ${clock(d.next)}` : ""}. The sun/moon button flips it until the next dawn or dusk.` : `Stays ${mode === "light" ? "Sun" : "Night"} until you pick Phone or Daylight.`;
+  $("look-light-note").textContent = night ? (PREFS.skin === "oled" ? "Battery Saver" : "Night shift") + " is always dark. Pick another theme to use Sun." : mode === "phone" ? "Follows your phone's dark-mode setting. The sun/moon button flips it for a while." : mode === "daylight" ? `Follows daylight where you are${d.next != null && isFinite(d.next) ? `: switches at ${clock(d.next)}` : ""}. The sun/moon button flips it until the next dawn or dusk.` : `Stays ${mode === "light" ? "Sun" : "Night"} until you pick Phone or Daylight.`;
   const vest = ROOT.dataset.vest || "lime";
   press($("look-vest"), b => b.dataset.v === vest);
   $("vest-row").hidden = (PREFS.skin || "hivis") !== "hivis";
@@ -8105,7 +8121,6 @@ $("set-update").addEventListener("click", async () => {
   try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); b.textContent = navigator.onLine ? "Up to date · reloading" : "No signal: try later"; if (navigator.onLine) setTimeout(() => location.reload(), 700); }
   catch(e){ b.textContent = "Couldn't check: try later"; }
 });
-$("set-stats").addEventListener("click", () => { lookOpen(false); setTimeout(bookStats, 150); });
 /* Screen log: what the screen did lately (heights, bar size, re-measures), to screenshot after a flicker or a bar glitch */
 let SCR_SAVED = "";
 /* what's saved for offline: every saved copy and the build in it, and how many offline helpers are registered */
@@ -8120,7 +8135,7 @@ $("set-scr").addEventListener("click", () => { lookOpen(false); savedCopies().th
 const sheetOn = id => !$(id).hidden;
 const SHEETS = {
   look: on => lookRaw(on),
-  more: on => { $("more").hidden = !on; document.body.classList.toggle("sheet-open", on); $("more-btn").setAttribute("aria-expanded", String(on)); if (on) $("more-close").focus(); },
+  more: on => { $("more").hidden = !on; document.body.classList.toggle("sheet-open", on); if (on) $("more-close").focus(); },
   setup: on => { $("setup").hidden = !on; document.body.classList.toggle("sheet-open", on); if (on) setupDraw(); }
 };
 function sheet(name, on){
@@ -8163,11 +8178,11 @@ $("look-close").addEventListener("click", () => lookOpen(false));
 $("tab-rows").addEventListener("click", e => {
   const b = e.target.closest("button[data-m]"), row = b && b.closest("[data-tab]"); if (!row) return;
   const g = row.dataset.tab, m = b.dataset.m;
-  if (m === "bar" && tabMode(g) !== "bar" && Object.keys(TAB_DEF).filter(k => tabMode(k) === "bar").length >= 4){ toast("The bottom bar holds 4 tabs beside Home and More. Move one to <b>More</b> first.", 2600); return; }
+  if (m === "off" && Object.keys(TAB_DEF).filter(k => tabMode(k) !== "off").length <= 1){ toast("Keep at least one chapter in the Book.", 2400); return; }
   PREFS.tabs[g] = m; savePrefs(); tabsApply(); drawSubs(); apply(); tabsDraw(); if (window.homeDraw) homeDraw();
   say(`${GNAME[g]}: ${b.textContent}`);
 });
-$("tabs-reset").addEventListener("click", () => { PREFS.tabs = {}; savePrefs(); tabsApply(); drawSubs(); apply(); tabsDraw(); if (window.homeDraw) homeDraw(); say("Tabs reset"); });
+$("tabs-reset").addEventListener("click", () => { PREFS.tabs = {}; savePrefs(); tabsApply(); drawSubs(); apply(); tabsDraw(); if (window.homeDraw) homeDraw(); say("Every chapter shown"); });
 
 /* Settings → Share the book: the QR code for the book's link, drawn once ahead of time and kept here, so it shows with
    no signal and nothing is fetched. QR_D is the dark squares as an SVG path on a QR_N × QR_N grid (error level M).
@@ -8186,12 +8201,12 @@ $("copy-link").addEventListener("click", () => copyText(BOOK_URL, "Link copied."
 
 $("look").addEventListener("click", e => { if (e.target === $("look")) lookOpen(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") ["look","more","setup"].forEach(n => { if (sheetOn(n)) sheet(n, false); }); });
-$("more-btn").addEventListener("click", () => { document.querySelectorAll("#more-list .more-subs button").forEach(c => { if (c.dataset.group === nav.group && c.dataset.sub === nav.sub) c.setAttribute("aria-current", "page"); else c.removeAttribute("aria-current"); }); sheet("more", !sheetOn("more")); });
+function contentsOpen(){ document.querySelectorAll("#more-list .more-subs button").forEach(c => { if (c.dataset.group === nav.group && c.dataset.sub === nav.sub) c.setAttribute("aria-current", "page"); else c.removeAttribute("aria-current"); }); sheet("more", true); }
 $("more-close").addEventListener("click", () => sheet("more", false));
 $("more-list").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   SHEETS.more(false);   /* swap the More step for the tab, so Back from the tab skips the sheet */
-  if (b.dataset.act === "settings" || b.dataset.act === "share"){ try { history.replaceState(Object.assign({}, history.state || {}, {sheet: ""}), ""); } catch(err){} sheet("look", true);
+  if (b.dataset.act === "share"){ try { history.replaceState(Object.assign({}, history.state || {}, {sheet: ""}), ""); } catch(err){} sheet("look", true);
     if (b.dataset.act === "share") setTimeout(() => $("set-share").scrollIntoView({block: "start"}), 60); return; }
   const g = b.dataset.group, sub = b.dataset.sub || lastSub(g);
   if (histOk && history.state && history.state.sheet === "more"){ restoring = true; nav = {group: g, sub}; $("q").value = ""; saveNav(); drawSubs(); apply(); scrTo({top:0}); placeRemember(); restoring = false;
@@ -9392,6 +9407,7 @@ window.ptReady = true; ptNow(); ptList();
 
 /* "Which tool?" and any other data-go button: open the tab, show the card, put focus on it */
 function jumpTo(group, sub, title, focusId){
+  group = fixG(group, sub);
   const low = title.toLowerCase().trim();
   const sec = SECTIONS.find(s => s.dataset.g === group && s.dataset.sec === sub && s.querySelector("h2").textContent.trim().toLowerCase() === low)
     || SECTIONS.find(s => s.dataset.g === group && s.querySelector("h2").textContent.trim().toLowerCase().startsWith(low));
@@ -10544,13 +10560,6 @@ gaugeDraw();
 }
 
 
-/* what's new: one line on Home, with a dot until you've opened it */
-{ const NEWS = "2026-12-07b";
-  const row = SECTIONS.find(s => s.querySelector("h2").textContent === "What's new"), top = row && row.querySelector("tbody tr");
-  $("news-txt").textContent = top ? top.querySelector("th").textContent + ": " + top.querySelector("td").textContent.replace(/\s+/g, " ").slice(0, 90) + "…" : "";
-  $("news-dot").hidden = store.get("jpb-news", "") === NEWS;
-  $("news-go").addEventListener("click", () => { store.set("jpb-news", NEWS); $("news-dot").hidden = true; jumpTo("learn", "start", "What's new"); });
-}
 
 /* ---------- tape fractions by tap: a ⅛–⅞ pad under any inch box while you're in it (no tiny dropdowns with gloves on) ---------- */
 { const pad = document.createElement("div"); pad.className = "fpad"; pad.setAttribute("role", "group"); pad.setAttribute("aria-label", "Add a fraction"); pad.hidden = true;
@@ -10967,7 +10976,7 @@ document.addEventListener("click", async e => {
   const sec = b.closest("section"), t = calcText(sec);
   if (b.dataset.ra === "copy") copyText(t, "Copied. Paste it in a text.");
   else if (b.dataset.ra === "share"){ try { await navigator.share({title: sec.querySelector("h2").textContent, text: t}); } catch(err){} }
-  else { TAPE.unshift({t: Date.now(), text: t}); TAPE = TAPE.slice(0, 30); store.set("jpb-tape", TAPE); tapeDraw(); if (window.homeDraw) homeDraw(); toast("On the tape: <b>Mine → Tape</b>.", 2200); }
+  else { TAPE.unshift({t: Date.now(), text: t}); TAPE = TAPE.slice(0, 30); store.set("jpb-tape", TAPE); tapeDraw(); if (window.homeDraw) homeDraw(); toast("On the tape: <b>Calc → Tape</b>.", 2200); }
 });
 $("tape-list").addEventListener("click", e => {
   const c = e.target.closest("[data-tc]"), r = e.target.closest("[data-td]");
@@ -11131,9 +11140,9 @@ const HOME_GO = {
   supply:  ["contacts|houses",    "Supply houses",   "Counters &amp; contacts"],
   wx:      ["site|wxnow",         "Weather",         "Today on site"],
   cards:   ["learn|study",        "Flash\u00adcards",      "Study for the test"],
-  tape:    ["mine|tape",          "Tape",            "Saved results"]
+  tape:    ["calc|tape",          "Tape",            "Saved results"]
 };
-const HOME_GO_MAX = 5, HOME_GO_DEFAULT = ["calc","code","joist","city","phones"];
+const HOME_GO_MAX = 4, HOME_GO_DEFAULT = ["code","joist","tests","city"];   /* Emergency and Proof photo always show, so 4 more make three even rows */
 const homeGoList = () => { const a = Array.isArray(PREFS.homeGo) ? PREFS.homeGo.filter(k => HOME_GO[k]) : []; return (a.length ? a : HOME_GO_DEFAULT).slice(0, HOME_GO_MAX); };
 function homeDraw(){
   const off = offState();
@@ -11144,23 +11153,25 @@ function homeDraw(){
   const now = new Date(), due = new Date(now.getFullYear(), 10, 30), days = Math.ceil((due - now) / 864e5);
   const renew = now.getFullYear() % 2 === 0 && now.getMonth() >= 8 && days >= 0   /* plumbing licenses expire Nov 30 of even years */
     ? `<button type="button" class="renew-line" data-hg="learn|career|Path to a license|renew-row"><b>License renewal due Nov 30</b> · ${days ? days + (days === 1 ? " day" : " days") + " left" : "today"} · 12 continuing-ed (CE) hours, 8 of them core ›</button>` : "";
-  $("home-body").innerHTML = `<p class="off-badge ${off.cls}">${off.t}</p>${renew}
+  $("home-body").innerHTML = `${off.cls === "off-warn" ? `<p class="off-badge off-warn">${off.t}</p>` : ""}${renew}
     ${(() => { try { return window.jobsToday ? jobsToday() : ""; } catch(e){ return ""; } })()}
     <div class="home-go">
       <button type="button" class="hg-em" data-hg="contacts|emergency"><b>Emergency</b><span>Gas, 911, water main</span></button>
+      <button type="button" class="hg-cam" data-hj="cam"><b>Proof photo</b><span>Stamped, no job needed</span></button>
       ${homeGoList().map(k => `<button type="button" data-hg="${HOME_GO[k][0]}"><b>${HOME_GO[k][1]}</b><span>${HOME_GO[k][2]}</span></button>`).join("")}
     </div>
     ${(() => { try { return window.jobsHome ? jobsHome() : ""; } catch(e){ return ""; } })()}
-    ${TAPE.length ? `<p class="card-h">Last on the tape <button type="button" class="linkish" data-hg="mine|tape">All</button></p><pre class="tape-last">${esc(TAPE[0].text.split("\n").slice(0, 4).join("\n"))}</pre>` : ""}
+    ${TAPE.length ? `<p class="card-h">Last on the tape <button type="button" class="linkish" data-hg="calc|tape">All</button></p><pre class="tape-last">${esc(TAPE[0].text.split("\n").slice(0, 4).join("\n"))}</pre>` : ""}
     ${pins.length ? `<p class="card-h">Starred</p><div class="chips home-chips">${pins.map(s => `<button type="button" data-see="${s.dataset.pid}">★ ${esc(s.querySelector("h2").textContent)}</button>`).join("")}</div>` : ""}
-    ${places.length || RECENT.qs.length || recentCards.length ? `<p class="card-h">Recent</p><div class="chips home-chips">${recentCards.map(s => `<button type="button" data-see="${s.dataset.pid}">${esc(s.querySelector("h2").textContent)}</button>`).join("")}${places.map(([g, s]) => `<button type="button" data-hg="${g}|${s}">${GNAME[g]} › ${esc(sub(g, s)[1])}</button>`).join("")}${RECENT.qs.map(q => `<button type="button" data-hq="${esc(q)}">🔍 ${esc(q)}</button>`).join("")}</div>` : ""}`;
+    ${places.length || RECENT.qs.length || recentCards.length ? `<p class="card-h">Recent</p><div class="chips home-chips">${recentCards.map(s => `<button type="button" data-see="${s.dataset.pid}">${esc(s.querySelector("h2").textContent)}</button>`).join("")}${places.map(([g, s]) => `<button type="button" data-hg="${g}|${s}">${GNAME[g]} › ${esc(sub(g, s)[1])}</button>`).join("")}${RECENT.qs.map(q => `<button type="button" data-hq="${esc(q)}">🔍 ${esc(q)}</button>`).join("")}</div>` : ""}
+    ${off.cls === "off-ok" ? `<p class="off-badge off-ok">${off.t}</p>` : ""}`;
   bindPn($("home-body"));
   homeGoPick();
 }
 function homeGoPick(){
   const on = homeGoList();
   $("set-homego").innerHTML = Object.keys(HOME_GO).map(k => `<button type="button" data-k="${k}" aria-pressed="${on.includes(k)}">${HOME_GO[k][1]}</button>`).join("");
-  $("set-homego-note").textContent = `${on.length} of ${HOME_GO_MAX} picked. Emergency always shows first.`;
+  $("set-homego-note").textContent = `${on.length} of ${HOME_GO_MAX} picked. Emergency and Proof photo always show first.`;
 }
 $("set-homego").addEventListener("click", e => {
   const b = e.target.closest("button[data-k]"); if (!b) return;
@@ -11215,7 +11226,8 @@ function hashTarget(){
   if (m[2] === "facts" || m[2] === "exam") m[2] = "study";   /* Fact file and Practice test are on Learn → Study now */
   const pid = m[3] ? PID_MOVED[m[2] + ":" + m[3]] || m[2] + ":" + m[3] : "", sec = (pid && SECTIONS.find(x => x.dataset.pid === pid)) || null;
   if (sec) return {g: sec.dataset.g, s: sec.dataset.sec, sec};
-  return GROUPS[m[1]] && GROUPS[m[1]].some(([k]) => k === m[2]) ? {g: m[1], s: m[2], sec: null} : null;
+  const g = groupOf(m[2]);   /* the page, under the group it's in now (#mine/jobs → Jobs) */
+  return g ? {g, s: m[2], sec: null} : null;
 }
 { const t0 = hashTarget(), card0 = t0 && t0.sec;
   if (t0){ nav = {group: t0.g, sub: t0.s}; drawSubs(); apply(); if (card0) jumpToSec(card0, null, true); }
@@ -11228,7 +11240,7 @@ function hashTarget(){
     }
     ["look","more","setup"].forEach(n => { if (n !== st.sheet && sheetOn(n)) SHEETS[n](false); });
     if (st.sheet && SHEETS[st.sheet] && !sheetOn(st.sheet)) SHEETS[st.sheet](true);
-    if (st.g && GROUPS[st.g] && GROUPS[st.g].some(([k]) => k === st.s)){ nav = {group: st.g, sub: st.s}; saveNav(); drawSubs(); }
+    if (st.s && groupOf(st.s)){ nav = {group: fixG(st.g, st.s), sub: st.s}; saveNav(); drawSubs(); }
     $("q").value = st.q || ""; wasSearching = !!(st.q || "").trim(); apply();
     if (!st.sheet){ const sec = st.card && SECTIONS.find(s => s.dataset.pid === st.card); if (sec && st.y == null) jumpToSec(sec, null, true); else scrTo(0, st.y || 0); }
     restoring = false;
@@ -11250,12 +11262,6 @@ $("terms-more").addEventListener("click", () => { store.set("jpb-terms", termsV(
     k = e.key.toLowerCase() === K[k].toLowerCase() ? k + 1 : (e.key === K[0] ? 1 : 0);
     if (k === K.length){ k = 0; FX.burst(); FX.drip(10); toast("Cheat code accepted: <b>unlimited take-offs.</b> (You always had them.)"); }
   });
-}
-
-/* book stats (Settings → About → Book stats) */
-function bookStats(){
-  const calcs = SECTIONS.filter(s => s.querySelector(".calc, .ans, .out")).length;
-  toast(`Book stats: <b>${SECTIONS.length}</b> cards · <b>${calcs}</b> tools · <b>${CARDS.length}</b> flashcards · <b>${GLOSS.length}</b> words · <b>${nf(bookBytes() / 1024, 1)} KB</b> saved on this device`, 6000);
 }
 
 /* for anyone who opens the browser console */
@@ -12012,7 +12018,7 @@ window.wxRender = WX.render;
 </script>
 <script>
 /* offline app: save the book on this device (GitHub Pages / home-screen install) */
-var BUILD = "handbook-2026-12-07b";
+var BUILD = "handbook-2026-12-10a";
 /* My jobs lives in jobs.js, loaded under this build's number so a phone never pairs a new book with an old tracker;
    sw.js saves the same name for offline. */
 (function(){ var s = document.createElement("script"); s.src = "jobs.js?v=" + encodeURIComponent(BUILD);

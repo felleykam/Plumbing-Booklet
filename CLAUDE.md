@@ -33,7 +33,7 @@ An offline jobsite reference for **Utah residential new-construction plumbing**:
 - **Answers show the nearest ⅛" by default**, because that's how most plumbers read a tape. The user can pick 1/16" or 1/32" in Settings → Behavior. Round only the answer that's displayed, never the math in between. When rounding to ⅛" could hide something that matters (like a total drop on a short run), show the finer value or a note.
 
 ## How the code is laid out
-- `index.html`: almost the whole app (about 11k lines). Cards are `<section data-sec="...">` and belong to pages listed in `const GROUPS` (tabs: home, calc, rough=Build, mech=Service, trim, inspect, contacts, site=Jobsite, learn, mine). Search keywords live in `data-kw`.
+- `index.html`: almost the whole app (about 12k lines). Cards are `<section data-sec="...">` and belong to pages listed in `const GROUPS` (home, calc, rough=Build, mech=Service, trim, inspect, site=Jobsite, learn, mine=Saved, jobs, contacts=Call). The bottom bar is five doors (`const DOORS`): Home, Calc, Book, Jobs, Call. Book holds the chapters rough…learn plus Saved; its contents sheet is `#more`. Path text in cards reads like "Book → Saved → Starred", "Call → Emergency", "Jobs", "Calc → Tape". Search keywords live in `data-kw`.
 - `jobs.js`: the My jobs tracker (jobs, checklists, photos, hours, backups).
 - `sw.js`: the offline cache. It is keyed on `BUILD`.
 - `vendor/pdfjs-<version>/`: PDF.js (Mozilla, Apache-2.0), which draws job PDFs. It's loaded only when a PDF opens, and `sw.js` keeps it in its own version-named cache that survives app updates. To upgrade it, add a new versioned folder and update `PDFJS` in jobs.js plus `PDFJS_DIR`/`PDFJS_CACHE` in sw.js together. Keep its license files.
@@ -44,7 +44,7 @@ An offline jobsite reference for **Utah residential new-construction plumbing**:
 
 ## Every change must
 1. **Bump `var BUILD`** in index.html (`handbook-YYYY-MM-DD` plus a letter). Without this, phones won't pick up the update.
-2. Add a row to **What's new** (newest first, in plain words, fixes included).
+2. Add an entry to **WHATS-NEW.md** (local only, not in git; newest first, in plain words, fixes included). The app no longer has a What's new card.
 3. Pass the checks: run `python3 tests/run.py` (scripts parse, every page opens, calculators match hand-worked answers, jump links land, typed text never runs as code). When you add or change a calculator, add its hand-worked case to `CALCS` in that file.
 4. Make small, targeted edits. Don't reformat or rewrite unrelated parts of the giant file.
 
