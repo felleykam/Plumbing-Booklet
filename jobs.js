@@ -12,6 +12,7 @@ const jbD = (x => { if (x && typeof x === "object" && Array.isArray(x.jobs)) ret
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}   /* ask iOS not to clear this app's storage when the phone is low on space */
 if (!Array.isArray(jbD.people)) jbD.people = []; if (!Array.isArray(jbD.builders)) jbD.builders = []; if (!Array.isArray(jbD.subs)) jbD.subs = [];
 const JB = {open: null, person: null, view: "jobs", show: "open", tag: null, edit: null, stage: null, back: null, ckEdit: false, ent: null, hist: []}, JF = {n: 0, cur: null, url: null};
+JB.lay = store.get("jpb-jlay", "") === "az" ? "az" : "";   /* the job list: "" grouped by builder, "az" big tiles A to Z */
 const JB_STG = [["under", "Underground"], ["rough", "Rough-in"], ["gas", "Gas"], ["trim", "Finish (trim)"], ["final", "Final"], ["warr", "Warranty"]];
 /* Home → Today: the cards you reach for at each stage (card ids; a card that's gone or in a chapter turned off is skipped) */
 const JB_FOR = {
@@ -42,7 +43,18 @@ const JB_ICONS = Object.keys(JB_ISO);
 const JB_EMOJI = {"🏠": "house", "🏗": "crates", "🏢": "apartments", "🔧": "toolbox", "🚿": "tub", "🛁": "tub", "🔥": "boiler", "💧": "tank", "⚡": "heater", "⭐": "flag", "🧱": "crates"};   /* the emoji picked before these */
 const jbIco = (k, cls) => k && JB_ISO[k] ? `<svg class="iso${cls ? " " + cls : ""}" viewBox="0 0 32 32" aria-hidden="true">${JB_ISO[k][1]}</svg>` : "";
 const jbIcon = j => j.icon || (eById("sub", j.sub) || {}).icon || "";   /* a job without its own icon shows its subdivision's */
-const jbIcoPick = (cur, noneLabel) => `<div class="jb-ico" role="group" aria-label="Icon">${["", ...JB_ICONS].map(ic => `<button type="button" data-ico="${ic}" aria-pressed="${(cur || "") === ic}">${ic ? jbIco(ic) : '<span class="jb-none">—</span>'}<span>${ic ? JB_ISO[ic][0] : noneLabel}</span></button>`).join("")}</div>`;
+/* the icon picker, in groups (tabs switch in place, no redraw); icons take the job's color */
+const JB_ICAT = (G => { const seen = new Set(G.flatMap(([, L]) => L)); G[G.length - 1][1].push(...JB_ICONS.filter(k => !seen.has(k)));
+  return G.map(([n, L]) => [n, L.filter(k => JB_ISO[k])]); })([
+  ["Homes", ["house", "twostory", "ranch", "townhomes", "duplex", "cabin", "flag", "stairs", "garage", "shed", "rv"]],
+  ["Buildings", ["apartments", "tower", "warehouse", "strip", "church", "school", "medical", "barn"]],
+  ["Site", ["lot", "tree", "mountain", "trench", "manhole", "hydrant", "meter", "pool"]],
+  ["Equipment", ["heater", "tankless", "boiler", "tank", "softener", "washer", "tub", "shower", "toilet", "sink"]],
+  ["Parts & work", ["tee", "elbow", "valve", "toolbox", "crates", "truck", "drum"]]]);
+const jbIcoPick = (cur, noneLabel, tint) => { const cat = Math.max(0, JB_ICAT.findIndex(([, L]) => L.includes(cur)));
+  return `<div class="jb-icp"${tint && JB_PAL.includes(tint) ? ` style="--jc:var(--pal-${tint})"` : ""}><div class="jb-icats" role="tablist" aria-label="Icon groups">${JB_ICAT.map(([n], i) => `<button type="button" role="tab" data-icat="${i}" aria-selected="${i === cat}">${esc(n)}</button>`).join("")}</div>
+  ${JB_ICAT.map(([n, L], i) => `<div class="jb-ico" role="group" aria-label="${esc(n)}" data-icp="${i}"${i === cat ? "" : " hidden"}>${L.map(ic => `<button type="button" data-ico="${ic}" aria-pressed="${cur === ic}">${jbIco(ic)}<span>${JB_ISO[ic][0]}</span></button>`).join("")}</div>`).join("")}
+  <button type="button" class="jb-icnone" data-ico="" aria-pressed="${!cur}">${noneLabel}</button></div>`; };
 const jbNat = (a, b) => jbName(a).localeCompare(jbName(b), undefined, {numeric: true, sensitivity: "base"});   /* Lot 2 before Lot 12 */
 const JB_RES = {booked: "Booked", pass: "Pass", partial: "Partial", fail: "Fail"};
 const JB_ST = {open: "Open", hold: "On hold", done: "Done"};
@@ -603,7 +615,11 @@ const jnBlock = (o, list, ph, more = "", stg = "") => { const S = list.slice().s
   ${o && o.stages ? jnIntro(list.length) : `<div class="jb-in"><p class="note">Same marks as job notes: the guide is under any job's notes.</p></div>`}`; };   /* the guide lives on job pages only */
 
 /* a row of color dots; "None"/"Auto" first. data-col = what|which|color */
-const jbSwatches = (what, which, cur, none) => `<div class="jb-sw" role="group" aria-label="Color">${none ? `<button type="button" class="jb-swa" data-col="${what}|${which}|" aria-pressed="${!cur}">${none}</button>` : ""}${JB_PAL.map(c => `<button type="button" data-col="${what}|${which}|${c}" aria-pressed="${cur === c}" style="--sw:var(--pal-${c})" aria-label="${c}"></button>`).join("")}</div>`;
+const JB_PAL_MAIN = ["red", "orange", "yellow", "lime", "green", "teal", "sky", "blue", "purple", "magenta", "brown", "slate"];
+const jbSwatches = (what, which, cur, none) => { const more = JB_PAL.filter(c => !JB_PAL_MAIN.includes(c)),
+    dot = c => `<button type="button" class="jb-dot" data-col="${what}|${which}|${c}" aria-pressed="${cur === c}" style="--sw:var(--pal-${c})" aria-label="${c}" title="${c}"></button>`;
+  return `<div class="jb-sw" role="group" aria-label="Color">${none ? `<button type="button" class="jb-swa" data-col="${what}|${which}|" aria-pressed="${!cur}">${none}</button>` : ""}${JB_PAL_MAIN.map(dot).join("")}
+  <details class="jb-swmore"${more.includes(cur) ? " open" : ""}><summary>More colors</summary><div class="jb-sw2">${more.map(dot).join("")}</div></details></div>`; };
 /* stage colors you picked replace the defaults everywhere (Home too), so they're set on the page itself */
 function jbApplyColors(){ const R = document.documentElement.style; JB_STG.forEach(([k]) => { const c = jbD.stageCol[k]; if (c) R.setProperty("--c-" + k, `var(--pal-${c})`); else R.removeProperty("--c-" + k); }); }
 const jbTagStyle = t => { const c = jbD.tagCol[t.toLowerCase()]; return c ? `--tc:var(--pal-${c})` : `--h:${jnHue(t)}`; };
@@ -626,8 +642,26 @@ const jnPlain = (x, base) => x.replace(/^\s*([-*+] \[[ xX]\]|[-*+•](?=\s)|\d+[
 const jnGist = (e, n = 3) => { const L = String(e.b || "").split("\n"), body = L.filter(x => !/^\s*#{1,3}\s/.test(x)).map(x => jnPlain(x, e.d)).filter(Boolean);
   return (body.length ? body : L.map(x => jnPlain(x, e.d)).filter(Boolean)).slice(0, n).join(" · "); };
 /* line icons for the job buttons (they follow the text colour in every look) */
-const JB_SVG = {map: '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>', call: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', hours: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>', cam: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>', doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>', send: '<path d="M12 3v12M7 8l5-5 5 5M5 13v8h14v-8"/>'};
+const JB_SVG = {map: '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>', call: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', hours: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>', cam: '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>', doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>', send: '<path d="M12 3v12M7 8l5-5 5 5M5 13v8h14v-8"/>',
+  note: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>', check: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/>',
+  gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>', warn: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+  pin: '<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/>', archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>'};
 const jbSvg = k => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${JB_SVG[k]}</svg>`;
+/* A–Z big view: one tile per job (icon in the job's color, stage, how far along), under its first letter */
+const jbTile = (j, attr = "data-open") => { const cs = jbStageNow(j), act = jbStages(j).filter(([k]) => j.stages[k].st !== "skip"), done = act.filter(([k]) => j.stages[k].st === "done").length,
+    c = cityById(j.city), sub = [(j.name || "").trim() && (j.a || "").trim(), eName("sub", j.sub), c && c.n].filter(Boolean).join(" · ");
+  return `<button type="button" class="jb-tile${j.color ? " jb-colored" : ""}"${j.color ? ` style="--jc:var(--pal-${j.color})"` : ""} ${attr}="${j.id}"><span class="jt-ico">${jbIco(jbIcon(j) || "house")}</span>`
+    + `<b>${j.pin ? `<span class="jb-pin" aria-label="Pinned">${jbSvg("pin")}</span>` : ""}${esc(jbName(j))}</b>${sub ? `<span class="jt-sub">${esc(sub)}</span>` : ""}`
+    + `<span class="jt-foot">${act.length && done === act.length ? `<span class="badge jt-done">✓ All done</span>` : `<span class="badge jb-sbadge jt-k-${cs}">${esc(JB_SNAME[cs])}</span>`}${j.st !== "open" ? `<span class="badge">${JB_ST[j.st]}</span>` : ""}<span class="jt-n">${done}/${act.length}</span></span>`
+    + `<span class="jt-bar" aria-hidden="true"><i style="width:${act.length ? Math.round(done / act.length * 100) : 0}%"></i></span></button>`; };
+function jbAZ(L){
+  const key = j => { const ch = (jbName(j).trim()[0] || "#").toUpperCase(); return /[A-Z]/.test(ch) ? ch : "#"; }, G = new Map();
+  L.forEach(j => { const k = key(j); if (!G.has(k)) G.set(k, []); G.get(k).push(j); });
+  const K = [...G.keys()].sort((a, b) => a === "#" ? -1 : b === "#" ? 1 : a.localeCompare(b));
+  return `${K.length > 1 ? `<nav class="jb-azbar" aria-label="Jump to a letter">${K.map(k => `<button type="button" data-az="${k}">${k}</button>`).join("")}</nav>` : ""}
+  ${K.map(k => `<div class="jb-azg" id="jb-az-${k === "#" ? "num" : k}"><p class="jb-azh">${k}</p><div class="jb-tiles">${G.get(k).map(j => jbTile(j)).join("")}</div></div>`).join("")}`;
+}
 const jbRow = (j, attr = "data-open", extra = "", inSub = false) => { const n = jbNext(j), c = cityById(j.city), tk = jbTasks(j), qs = jbQs(j), cs = jbStageNow(j);
   const act = jbStages(j).filter(([k]) => j.stages[k].st !== "skip"), done = act.filter(([k]) => j.stages[k].st === "done").length;
   return `<button type="button" class="jb-row${j.color ? " jb-colored" : ""}"${j.color ? ` style="--jc:var(--pal-${j.color})"` : ""} ${attr}="${j.id}"${n && n.d < jbDay() && attr === "data-open" ? ` data-ostage="${esc(n.s)}"` : ""}><b>${j.pin ? '<span class="jb-pin" aria-label="Pinned">📌</span> ' : ""}${jbIco(jbIcon(j))}${esc(jbName(j))}</b><span>${[(j.name || "").trim() && j.a, !inSub && eName("sub", j.sub), j.who, c && c.n, pName(j.lead) && "Lead " + pName(j.lead)].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</span>`
@@ -717,15 +751,16 @@ function jbListHtml(){
   ${!tags.length ? "" : JB.tag ? `<div class="chips jn-tagbar"><button type="button" data-tagclr="1" aria-pressed="true">#${esc(JB.tag)} ✕ show all</button></div>`
     : (C => tags.length > 3 ? `<details class="more fold jn-tagfold"><summary>Tags · ${tags.length}</summary>${C}</details>` : C)(`<div class="chips jn-tagbar">${tags.map(t => `<button type="button" class="jn-tagchip" style="${jbTagStyle(t)}" data-tag="${esc(t)}">#${esc(t)}</button>`).join("")}</div>`)}
   ${jbOpenHtml()}
-  ${(t => t ? `<div class="jb-sortrow"><p class="note jb-sortnote">${t}</p></div>` : "")(JB.show === "arch" ? "Not opened or changed in 30 days, or archived by hand. Change one, or tap Bring it back on its page." : jbD.peeked ? "" : `📌 Pinned first, then A to Z. Tap ⇤ on a job for a quick look without opening it.`)}
+  ${L.length > 1 ? `<div class="seg jb-seg jb-lay" role="group" aria-label="Layout"><button type="button" data-lay="" aria-pressed="${JB.lay !== "az"}">Grouped</button><button type="button" data-lay="az" aria-pressed="${JB.lay === "az"}">A–Z big</button></div>` : ""}
+  ${(t => t ? `<div class="jb-sortrow"><p class="note jb-sortnote">${t}</p></div>` : "")(JB.show === "arch" ? "Not opened or changed in 30 days, or archived by hand. Change one, or tap Bring it back on its page." : jbD.peeked ? "" : `📌 Pinned first, then by builder, A to Z. <b>A–Z big</b> shows every job as a tile. Tap ⇤ on a job for a quick look without opening it.`)}
   ${(R => R.length ? `<div class="jb-recent"><p class="card-h">Recent</p><div class="chips">${R.map(j => `<button type="button" data-open="${j.id}">${esc(jbName(j))}</button>`).join("")}</div></div>` : "")(JB.show === "open" && L.length - PIN.length > 6 ? L.filter(j => !j.pin).sort((x, y) => jbLast(y) - jbLast(x) || (+y.t || 0) - (+x.t || 0)).slice(0, 4) : [])}
-  ${PIN.length ? `<div class="jb-grp"><div class="jb-th jb-th1"><span class="jb-tf"><b>📌 Pinned</b><span class="jb-tn">${PIN.length}</span></span></div><div class="jb-list">${PIN.map(j => jbRow(j)).join("")}</div></div>` : ""}
-  ${L.length ? (L.length > PIN.length ? jbGroups(L.filter(j => !j.pin)) : "") : `<div class="jb-list"><p class="note">${jbD.jobs.length ? `No ${({open: "active ", done: "done ", arch: "archived "})[JB.show] || ""}jobs${JB.tag ? ` tagged <b>#${esc(JB.tag)}</b>` : ""}. ${JB.tag ? "Tap the tag above to show all." : JB.show !== "all" ? "Tap <b>All</b> to see every job." : ""}` : "No jobs yet. Tap <b>+ New job</b>. Each job is a timeline, Underground to Final, with the blanks ready to fill in as you go."}</p></div>`}
+  ${JB.lay === "az" && L.length > 1 ? jbAZ(L) : ""}${JB.lay !== "az" && PIN.length ? `<div class="jb-grp"><div class="jb-th jb-th1"><span class="jb-tf"><b>📌 Pinned</b><span class="jb-tn">${PIN.length}</span></span></div><div class="jb-list">${PIN.map(j => jbRow(j)).join("")}</div></div>` : ""}
+  ${L.length ? (JB.lay === "az" && L.length > 1 ? "" : L.length > PIN.length ? jbGroups(L.filter(j => !j.pin)) : "") : `<div class="jb-list"><p class="note">${jbD.jobs.length ? `No ${({open: "active ", done: "done ", arch: "archived "})[JB.show] || ""}jobs${JB.tag ? ` tagged <b>#${esc(JB.tag)}</b>` : ""}. ${JB.tag ? "Tap the tag above to show all." : JB.show !== "all" ? "Tap <b>All</b> to see every job." : ""}` : "No jobs yet. Tap <b>+ New job</b>. Each job is a timeline, Underground to Final, with the blanks ready to fill in as you go."}</p></div>`}
   </div>
-  <ul class="jb-soon jb-foot">${jbHrsOn() ? `<li><button type="button" class="linkish" data-a="set-go" data-k="jb-hrs-h">⏱ <b>${jbHr(H.today)} hr today</b> · ${jbHr(H.wk)} this week · ${jbHr(have)} of ${goal.toLocaleString()} toward license</button></li>` : ""}
-  ${jbBytes() > 35e5 ? `<li><button type="button" class="linkish flag" data-a="set-go" data-k="jb-bk">⚠ <b>Nearly out of room on this phone</b> · back up and clear space</button></li>` : jbBkDue() ? `<li><button type="button" class="linkish" data-a="set-go" data-k="jb-bk">💾 <b>${+store.get("jpb-lastbk", 0) ? "Last backup " + jbAgo(+store.get("jpb-lastbk", 0)) : "No backup yet"}</b> · back up now</button></li>` : ""}
-  <li><button type="button" class="linkish" data-a="set-go" data-k="jb-tpl-h">☑ <b>Stage checklists</b> · what every new job starts with</button></li>
-  <li><button type="button" class="linkish" data-a="set-go">⚙ <b>Jobs settings</b> · you, rules, checklists, hours goal, colors, backup, Recently deleted${jbD.bin.length ? ` (${jbD.bin.length})` : ""}</button></li></ul>`;
+  <ul class="jb-soon jb-foot">${jbHrsOn() ? `<li><button type="button" class="linkish" data-a="set-go" data-k="jb-hrs-h">${jbSvg("hours")}<b>${jbHr(H.today)} hr today</b> · ${jbHr(H.wk)} this week · ${jbHr(have)} of ${goal.toLocaleString()} toward license</button></li>` : ""}
+  ${jbBytes() > 35e5 ? `<li><button type="button" class="linkish flag" data-a="set-go" data-k="jb-bk">${jbSvg("warn")}<b>Nearly out of room on this phone</b> · back up and clear space</button></li>` : jbBkDue() ? `<li><button type="button" class="linkish" data-a="set-go" data-k="jb-bk">${jbSvg("save")}<b>${+store.get("jpb-lastbk", 0) ? "Last backup " + jbAgo(+store.get("jpb-lastbk", 0)) : "No backup yet"}</b> · back up now</button></li>` : ""}
+  <li><button type="button" class="linkish" data-a="set-go" data-k="jb-tpl-h">${jbSvg("check")}<b>Stage checklists</b> · what every new job starts with</button></li>
+  <li><button type="button" class="linkish" data-a="set-go">${jbSvg("gear")}<b>Jobs settings</b> · you, rules, checklists, hours goal, colors, backup, Recently deleted${jbD.bin.length ? ` (${jbD.bin.length})` : ""}</button></li></ul>`;
 }
 /* Jobs settings: everything that isn't a job, off the list */
 /* Jobs settings → Stage checklists: the one list each stage starts with, the same on every new job. Edit it here before you
@@ -973,7 +1008,7 @@ function jbJobHtml(j){
   return `<div class="jb-head">
   <div class="jb-hrow"><button type="button" class="btn ghost jb-back" data-a="back">‹ All jobs</button><span class="jb-stamp">Added ${jbShort(j.made)} · changed ${jbAgo(j.t)}</span></div>
   ${j.color ? `<div class="jb-jobbar" style="--jc:var(--pal-${j.color})" aria-hidden="true"></div>` : ""}
-  <h3 class="jb-title">${jbIco(jbIcon(j))}<span>${esc((j.name || "").trim() || addr || "New job")}</span></h3>
+  <h3 class="jb-title"${j.color ? ` style="--jc:var(--pal-${j.color})"` : ""}>${jbIco(jbIcon(j))}<span>${esc((j.name || "").trim() || addr || "New job")}</span></h3>
   ${(eById("sub", j.sub) || {}).gate ? `<p class="jb-gate">🔑 Gate: <b>${esc(eById("sub", j.sub).gate)}</b> <button type="button" class="linkish" data-ent="sub|${j.sub}" aria-label="Change the gate code on the ${esc(eName("sub", j.sub))} page">change ›</button></p>` : ""}<p class="jb-sub">${esc([(j.name || "").trim() && addr, eName("sub", j.sub), eName("bld", j.bld), c && c.n].filter(Boolean).join(" · ")) || "Add a name and address in Job details below."}</p>
   <div class="jb-chips"><span class="badge jb-sbadge jt-k-${hs}">${esc(JB_SNAME[hs])}</span><span class="badge">${hDone} of ${hAct.length} stages</span>${j.st !== "open" ? `<span class="badge">${JB_ST[j.st]}</span>` : ""}${tk ? `<span class="badge">☐ ${tk} to do</span>` : ""}${hLead ? `<span class="badge">Lead ${esc(hLead.n)}</span>` : ""}</div>
   ${j.st === "open" && c && window.wxJobLine ? wxJobLine(c.n, j.id) : ""}
@@ -1029,12 +1064,14 @@ function jbJobHtml(j){
 }
 /* pin, icon, color and Delete: at the end of Job details once the job has a name (a brand-new job keeps them as their own section) */
 function jbLookHtml(j, own){
-  return `${own ? `<p class="card-h" data-fold="look">Pin, icon &amp; color</p>` : `<div class="jb-in"><p class="jn-prevh">Pin, icon &amp; color</p></div>`}
-  <div class="jb-in"><div class="set-btns"><button type="button" class="btn ghost" data-a="pin" aria-pressed="${j.pin}">${j.pin ? "📌 Pinned to top · unpin" : "📌 Pin to top of the list"}</button>${jbArch(j) || j.pin ? "" : `<button type="button" class="btn ghost" data-a="job-arch">🗄 Archive it now</button>`}</div></div>
-  <details class="explain jb-fold jb-pickd"><summary>Icon: ${jbIco(jbIcon(j))}${j.icon ? JB_ISO[j.icon][0] : (eById("sub", j.sub) || {}).icon ? `the subdivision's (${esc(eName("sub", j.sub))})` : "none"} · change</summary>
-    ${jbIcoPick(j.icon, (eById("sub", j.sub) || {}).icon ? "Use the subdivision's" : "None")}</details>
-  <div class="jb-in"><p class="note">Color: a stripe on this job's row everywhere and a bar on this page.</p></div>
+  const subIco = (eById("sub", j.sub) || {}).icon;
+  return `${own ? `<p class="card-h" data-fold="look">Pin, icon &amp; color</p>` : `<p class="jb-subh">Pin, icon &amp; color</p>`}
+  <div class="jb-lookpv"><div class="jb-tiles">${jbTile(j, "data-pv")}</div><p class="note">How it looks in <b>A–Z big</b>. The color also stripes its row everywhere and puts a bar on this page.</p></div>
+  <div class="jb-in"><div class="set-btns"><button type="button" class="btn ghost" data-a="pin" aria-pressed="${j.pin}"><span class="jb-hi" aria-hidden="true">${jbSvg("pin")}</span>${j.pin ? "Pinned to top · unpin" : "Pin to top of the list"}</button>${jbArch(j) || j.pin ? "" : `<button type="button" class="btn ghost" data-a="job-arch"><span class="jb-hi" aria-hidden="true">${jbSvg("archive")}</span>Archive it now</button>`}</div></div>
+  <p class="jb-subh">Color</p>
   ${jbSwatches("job", j.id, j.color, "None")}
+  <p class="jb-subh">Icon${!j.icon && subIco ? ` <small>· using the subdivision's (${esc(eName("sub", j.sub))})</small>` : ""}</p>
+  ${jbIcoPick(j.icon, subIco ? "Use the subdivision's" : "No icon", j.color)}
   <div class="set-btns ${own ? "jb-end" : "jb-delin"}"><button type="button" class="del" data-a="job-del">Delete this job</button></div>`;   /* jb-end stops a fold: inside Job details it must fold away with it */
 }
 
@@ -1071,7 +1108,7 @@ function jbEntHtml(t, x){
   <h3 class="jb-title">${t === "sub" ? jbIco(x.icon) : ""}<span>${t === "bld" ? "🏗 " : x.icon ? "" : "🏘 "}${esc(x.n.trim() || "New " + C.one)}</span></h3><p class="jb-sub">${esc((t === "bld" ? [x.ph, subs.length && `${subs.length} subdivision${subs.length === 1 ? "" : "s"}`] : [(cityById(x.city) || {}).n, eName("bld", x.bld)]).concat(`${jobs.length} job${jobs.length === 1 ? "" : "s"}`).filter(Boolean).join(" · "))}</p></div>
   <div class="calc"><label for="ef-n" class="wide">${C.Title}<input id="ef-n" data-ef="n" type="text" autocomplete="off" value="${esc(x.n)}" placeholder="${C.ph}"></label>${C.fields.map(fld).join("")}</div>
   ${tel || web ? `<div class="jb-in"><div class="set-btns">${tel ? `<a class="btn" href="tel:${tel}">Call</a><a class="btn ghost" href="sms:${tel}">Text</a>` : ""}${web ? `<a class="btn ghost" href="${esc(/^https?:/i.test(web) ? web : "https://" + web)}" target="_blank" rel="noopener">Website</a>` : ""}</div></div>` : ""}
-  ${t === "sub" ? `<p class="card-h">Subdivision icon <span class="jb-hint">every job here shows it, unless the job has its own</span></p><details class="explain jb-fold jb-pickd"><summary>Icon: ${jbIco(x.icon)}${x.icon ? JB_ISO[x.icon][0] : "none"} · change</summary>${jbIcoPick(x.icon, "None")}</details>` : ""}
+  ${t === "sub" ? `<p class="card-h">Subdivision icon <span class="jb-hint">every job here shows it, unless the job has its own</span></p>${jbIcoPick(x.icon, "No icon")}` : ""}
   ${t === "bld" ? `<p class="card-h">People · ${ppl.length}</p><div class="jb-list">${ppl.map(pRow).join("") || `<p class="note">Their supers and office people show up here: set a person's company to ${esc(x.n || "this builder")}, or make someone the super on one of their jobs.</p>`}</div>
   <p class="card-h">Subdivisions · ${subs.length}</p><div class="jb-list">${subs.map(s => eRow("sub", s)).join("") || `<p class="note">None yet. Pick this builder on a subdivision's page.</p>`}</div>` : ""}
   <p class="card-h">Jobs · ${jobs.length}</p>
@@ -1567,7 +1604,7 @@ function jbQuickHtml(j){
   const q = encodeURIComponent([addr.replace(/^lot\s*\w+\s*[·,\-–]\s*/i, ""), c && c.n, "UT"].filter(Boolean).join(", "));
   const notes = j.log.slice().sort(jnSort), glance = notes.find(e => /^\s*#{1,3}\s*(job\s+)?at\s+a\s+glance/i.test(e.b));
   const N = jbNextUp(j), C = jbCk(j, k), done = jbStages(j).filter(([x]) => j.stages[x].st === "done").length;
-  return `<div class="jq-top"><h2 id="jq-h">${jbIco(jbIcon(j))}${esc(jbName(j))}</h2><button type="button" class="jb-x" data-qa="close" aria-label="Close quick view">✕</button></div>
+  return `<div class="jq-top"><h2 id="jq-h"${j.color ? ` style="--jc:var(--pal-${j.color})"` : ""}>${jbIco(jbIcon(j))}${esc(jbName(j))}</h2><button type="button" class="jb-x" data-qa="close" aria-label="Close quick view">✕</button></div>
   <p class="jq-sub">${esc([JB_SNAME[k], `${done} of ${jbStages(j).length} stages`, lead && "Lead " + lead.n].filter(Boolean).join(" · "))}${jbArch(j) ? " · 🗄 Archived" : ""}</p>
   ${addr ? `<p class="jq-addr">${esc(addr)}</p>` : ""}
   <div class="set-btns jq-acts jb-hacts">${addr ? `<a class="btn ghost" href="https://maps.apple.com/?daddr=${q}" target="_blank" rel="noopener"><span class="jb-hi" aria-hidden="true">${jbSvg("map")}</span>Map</a>` : ""}${lead && pTel(lead) ? `<a class="btn ghost" href="tel:${pTel(lead)}"><span class="jb-hi" aria-hidden="true">${jbSvg("call")}</span>Call ${esc(lead.n.split(" ")[0])}</a>` : ""}<button type="button" class="btn ghost" data-qa="proof"><span class="jb-hi" aria-hidden="true">${jbSvg("cam")}</span>Proof photo</button></div>
@@ -1647,6 +1684,16 @@ window.jbAddNote = (id, b, hint, d) => { const j = jbD.jobs.find(x => x.id === i
   j.log.push({id: jbId(), d: /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d : jbDay(), at: Date.now(), b: String(b), s: k}); jbAct(j, "📝 Note added from the Test log", k); jbBump(j); jbSave();
   if (JB.open === id) jbDraw(); return `${jbName(j)} · ${JB_SNAME[k].replace(/ \(.*\)$/, "")}`; };
 
+/* icon groups switch in place; layout switch; letter jumps in A–Z big */
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-icat]"), P = c && c.closest(".jb-icp");
+  if (P){ P.querySelectorAll("[data-icat]").forEach(x => x.setAttribute("aria-selected", x === c)); P.querySelectorAll("[data-icp]").forEach(x => { x.hidden = x.dataset.icp !== c.dataset.icat; }); return; }
+  const l = e.target.closest("[data-lay]");
+  if (l){ JB.lay = l.dataset.lay === "az" ? "az" : ""; store.set("jpb-jlay", JB.lay); jbDraw(); return; }
+  const z = e.target.closest("[data-az]"), g = z && document.getElementById("jb-az-" + (z.dataset.az === "#" ? "num" : z.dataset.az));
+  if (g){ const t = document.querySelector(".tools"); scrTo({top: Math.max(0, g.getBoundingClientRect().top + scrY() - (t ? t.offsetHeight : 0) - 8), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }
+});
+
 /* tap Jobs while already there: back to the job list (a blank new job isn't kept, same as ‹ Back) */
 document.addEventListener("click", e => { const b = e.target.closest('button[data-sub="jobs"], nav.tabs button[data-door="jobs"]'); if (!b || nav.group !== "jobs" || nav.sub !== "jobs") return;
   if (!JB.open && !JB.person && !JB.ent && JB.view !== "set") return;
@@ -1661,12 +1708,12 @@ window.jobsToday = () => {
   const j = jbToday(); if (!j) return "";
   const c = cityById(j.city), addr = (j.a || "").trim(), k = jbStageNow(j), N = jbNextUp(j), H = jbHours();
   return `<div class="hm-today"><p class="card-h">Today <button type="button" class="linkish" data-hj="${j.id}">Open the job ›</button></p>
-    <button type="button" class="hm-tj" data-hj="${j.id}"><b>${jbIco(jbIcon(j))}${esc(jbName(j))}</b><span>${esc([(j.name || "").trim() && addr, eName("sub", j.sub), c && c.n].filter(Boolean).join(" · "))}</span>
+    <button type="button" class="hm-tj" data-hj="${j.id}"${j.color ? ` style="--jc:var(--pal-${j.color})"` : ""}><b>${jbIco(jbIcon(j))}${esc(jbName(j))}</b><span>${esc([(j.name || "").trim() && addr, eName("sub", j.sub), c && c.n].filter(Boolean).join(" · "))}</span>
       <span class="jb-tags"><span class="badge jb-sbadge jt-k-${k}">${esc(JB_SNAME[k])}</span>${H.today && jbHrsOn() ? `<span class="badge">⏱ ${jbHr(H.today)} hr today</span>` : ""}</span></button>
     ${c ? (window.wxJobLine ? wxJobLine(c.n, j.id) : "") : `<p class="note hm-hint">No city on this job yet: add it in the job's details and the weather and map follow it.</p>`}
     ${N.length ? jbNextHtml(N, 3, "jb-leftl hm-next") : `<p class="note">Nothing open on this job. Nice.</p>`}
     ${jbForHtml(k)}
-    <div class="hm-acts">${jbHrsOn() ? `<button type="button" class="btn" data-hj="hrs:${j.id}">⏱ Log hours</button>` : ""}<button type="button" class="btn ghost" data-hj="note:${j.id}">📝 Note</button><button type="button" class="btn ghost" data-hj="ck:${j.id}">☑ Checklist</button>${addr ? `<a class="btn ghost" href="https://maps.apple.com/?daddr=${encodeURIComponent(addr + (c ? ", " + c.n + ", UT" : ""))}" target="_blank" rel="noopener">🧭 Map</a>` : ""}</div></div>`;
+    <div class="hm-acts">${jbHrsOn() ? `<button type="button" class="btn" data-hj="hrs:${j.id}"><span class="jb-hi" aria-hidden="true">${jbSvg("hours")}</span>Log hours</button>` : ""}<button type="button" class="btn ghost" data-hj="note:${j.id}"><span class="jb-hi" aria-hidden="true">${jbSvg("note")}</span>Note</button><button type="button" class="btn ghost" data-hj="ck:${j.id}"><span class="jb-hi" aria-hidden="true">${jbSvg("check")}</span>Checklist</button>${addr ? `<a class="btn ghost" href="https://maps.apple.com/?daddr=${encodeURIComponent(addr + (c ? ", " + c.n + ", UT" : ""))}" target="_blank" rel="noopener"><span class="jb-hi" aria-hidden="true">${jbSvg("map")}</span>Map</a>` : ""}</div></div>`;
 };
 window.jobsHome = () => {
   if (!(nav.group === "jobs" && nav.sub === "jobs")) jbTidy(true);   /* away from My jobs: a blank new job doesn't sit on Home */
